@@ -6,6 +6,8 @@
 
 **Syed Mohsin Parwez** · Independent Researcher · ORCID: [0009-0004-6318-0309](https://orcid.org/0009-0004-6318-0309)
 
+*Note on repository name:* The URL slug (`cascaded-tissue-filter-eeg-`) is historical from `v1.0.0` (kept stable to preserve existing links and Zenodo DOI resolution); the fixed tissue-filter hypothesis was empirically audited and retired in `v2.1.0`.
+
 > **Try the Live Browser Workbench (Zero Installation):** [**https://moebe1.github.io/cascaded-tissue-filter-eeg-/**](https://moebe1.github.io/cascaded-tissue-filter-eeg-/)  
 > Replay an 8.1-hour human sleep night (`972` real Sleep-EDF epochs, causal NREM Spearman $\rho = +0.795$), experiment with live $1/f^\beta$ & `7–16 Hz` peak-exclusion sliders, or analyze your own CSV EEG recording locally in the browser.
 
