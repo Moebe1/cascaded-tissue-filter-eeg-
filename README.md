@@ -84,7 +84,7 @@ with BrainFlowSource(board="muse_2", window_sec=4.0, step_sec=1.0) as src:
         snap = tracker.update(estimator.estimate(chunk.data_uv, timestamp=chunk.timestamp))
         print(f"t={snap.timestamp:5.1f}s | beta={snap.beta:.2f} | Δbeta={snap.delta_beta_smooth:+.2f} | {snap.state_label}")
 ```
-*Hardware validation note:* `BrainFlowSource` wraps BrainFlow's standard `BoardShim` API and has been validated on BrainFlow's `synthetic` board and real Sleep-EDF replay recordings (`972` epochs); live Bluetooth/serial sessions with physical Muse, OpenBCI, or Crown headsets have not yet been bench-tested.
+*Parity & hardware notes:* Across the `972`-epoch held-out Sleep-EDF night (`Subject 25`), `FastAperiodicEstimator` matches offline `specparam` with **Pearson $r = 0.9833$**, **Spearman $\rho = 0.9885$**, bias `+0.0355`, and MAE `0.0912`, while gating spikes (`> 500 µV`), poor fits (`R² < 0.45`), and high-frequency EMG bursts (`> 35%` power in `30–45 Hz`) before updating the causal waking quantile. `BrainFlowSource` wraps BrainFlow's standard `BoardShim` API and has been validated on BrainFlow's `synthetic` board and real Sleep-EDF replay recordings; live physical Muse, OpenBCI, or Crown sessions have not yet been bench-tested, and unsupervised cold-starts during already-drowsy states anchor $\beta_0$ to a steepened baseline until alert wake windows occur.
 
 ### Reproduce Audit Figures & Tests
 ```bash

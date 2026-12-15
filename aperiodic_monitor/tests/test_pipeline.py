@@ -24,6 +24,7 @@ from aperiodic_monitor.server import LiveMonitorState
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 DEMO_NPZ = REPO_ROOT / "sprint_outputs" / "demo_night_eeg_d8820cb5.npz"
+DEMO_TRAJ_CSV = REPO_ROOT / "sprint_outputs" / "demo_night_trajectory_d8820cb5.csv"
 
 
 class TestAperiodicMonitor(unittest.TestCase):
@@ -96,6 +97,18 @@ class TestAperiodicMonitor(unittest.TestCase):
         self.assertEqual(art_snap.state_label, "Artifact")
         self.assertAlmostEqual(art_snap.beta_baseline, base_before, places=10)
 
+        # Moderate-amplitude broadband EMG jaw clench (<500 uV) must also be gated by max_emg_ratio
+        emg_burst = SyntheticDriftSource._synth_window(
+            beta=1.2, sfreq=200.0, n_channels=2, n_samples=1600, rng=rng, emg_amp=28.0
+        )
+        emg_est = est.estimate(emg_burst, timestamp=103.0)
+        self.assertLess(emg_est.peak_to_peak_uv, 500.0)
+        self.assertGreater(emg_est.emg_ratio, 0.35)
+        emg_snap = tr.update(emg_est)
+        self.assertTrue(emg_snap.artifact_flag)
+        self.assertEqual(emg_snap.state_label, "Artifact")
+        self.assertAlmostEqual(emg_snap.beta_baseline, base_before, places=10)
+
     def test_brainflow_board_resolution_and_missing_dep_message(self):
         self.assertEqual(BrainFlowSource._resolve_board_id("muse_2"), 38)
         self.assertEqual(BrainFlowSource._resolve_board_id("cyton"), 0)
@@ -157,6 +170,24 @@ class TestAperiodicMonitor(unittest.TestCase):
         rho, pval = spearmanr(y_arr[m_nrem], db_arr[m_nrem])
         self.assertGreater(rho, 0.65, f"Expected strong NREM correlation on real night, got rho={rho:.3f}")
         self.assertLess(pval, 1e-20)
+
+    @unittest.skipUnless(DEMO_NPZ.exists() and DEMO_TRAJ_CSV.exists(), "demo_night artifacts not present")
+    def test_fast_estimator_parity_with_specparam_on_real_night(self):
+        import csv
+        from scipy.stats import pearsonr
+
+        with DEMO_TRAJ_CSV.open("r", encoding="utf-8") as f:
+            sp_betas = np.array([float(r["beta"]) for r in csv.DictReader(f)], dtype=np.float64)
+        src = SleepEDFReplaySource(DEMO_NPZ, sfreq=100.0, epoch_sec=30.0)
+        est = FastAperiodicEstimator(sfreq=100.0, welch_sec=4.0)
+        fast_betas = np.array([est.estimate(ch.data_uv, timestamp=ch.timestamp).beta for ch in src.stream()], dtype=np.float64)
+        self.assertEqual(len(fast_betas), len(sp_betas))
+        r_p, _ = pearsonr(sp_betas, fast_betas)
+        r_s, _ = spearmanr(sp_betas, fast_betas)
+        mae = float(np.mean(np.abs(fast_betas - sp_betas)))
+        self.assertGreater(r_p, 0.95)
+        self.assertGreater(r_s, 0.95)
+        self.assertLess(mae, 0.15)
 
     @unittest.skipUnless(DEMO_NPZ.exists(), "demo_night_eeg_d8820cb5.npz not present")
     def test_workbench_replay_scrub_and_standalone_export(self):

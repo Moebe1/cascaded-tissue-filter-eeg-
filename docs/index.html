@@ -1369,7 +1369,7 @@
         if (freqs[i] >= 30.0 && freqs[i] <= fmax) emgP += psd[i];
       }
       const emgRatio = emgP / totP;
-      const art = !Number.isFinite(beta) || !Number.isFinite(r2) || r2 < 0.45 || ptp > 500.0 || ptp < 1e-3;
+      const art = !Number.isFinite(beta) || !Number.isFinite(r2) || r2 < 0.45 || ptp > 500.0 || ptp < 1e-3 || emgRatio > 0.35;
 
       const visF = [], visLP = [];
       for (let i = 0; i < freqs.length; i++) {

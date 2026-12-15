@@ -43,6 +43,7 @@ class FastAperiodicEstimator:
         welch_sec: float = 4.0,
         min_r2: float = 0.45,
         max_ptp_uv: float = 500.0,
+        max_emg_ratio: float = 0.35,
     ) -> None:
         if sfreq <= 2.0 * fmax:
             raise ValueError(f"Sampling rate ({sfreq} Hz) must exceed Nyquist for fmax={fmax} Hz.")
@@ -55,6 +56,7 @@ class FastAperiodicEstimator:
         self.welch_sec = float(welch_sec)
         self.min_r2 = float(min_r2)
         self.max_ptp_uv = float(max_ptp_uv)
+        self.max_emg_ratio = float(max_emg_ratio)
 
     @staticmethod
     def _ols_slope_intercept_r2(freqs: np.ndarray, psd: np.ndarray) -> tuple[float, float, float]:
@@ -109,6 +111,7 @@ class FastAperiodicEstimator:
             or (r2 < self.min_r2)
             or (ptp > self.max_ptp_uv)
             or (ptp < 1e-3)
+            or (emg_ratio > self.max_emg_ratio)
         )
         est = SpectralEstimate(
             timestamp=float(timestamp),
@@ -231,6 +234,7 @@ class FastAperiodicEstimator:
             or (r2 < self.min_r2)
             or (ptp > self.max_ptp_uv)
             or (ptp < 1e-3)
+            or (emg_ratio > self.max_emg_ratio)
         )
         return SpectralEstimate(
             timestamp=float(timestamp),

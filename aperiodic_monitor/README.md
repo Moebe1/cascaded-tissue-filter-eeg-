@@ -5,7 +5,8 @@
 A lightweight, `pip`-installable Python library and interactive browser workbench for **real-time, strictly causal EEG aperiodic slope ($\Delta\beta$) and sub-band gradient tracking**, compatible with any **BrainFlow** consumer headband (Muse 2 / Muse S, OpenBCI Cyton / Ganglion, Neurosity Crown).
 
 > **Try it now with zero installation:** [**https://moebe1.github.io/cascaded-tissue-filter-eeg-/**](https://moebe1.github.io/cascaded-tissue-filter-eeg-/)  
-> **Hardware validation status:** `BrainFlowSource` wraps BrainFlow's standard `BoardShim` API and has been validated on BrainFlow's `synthetic` board and real Sleep-EDF replay data (`972` epochs); live Bluetooth/serial sessions with physical Muse, OpenBCI, or Crown headsets have not yet been bench-tested.  
+> **Estimator parity with `specparam`:** On the `972`-epoch held-out Sleep-EDF night (`Subject 25`), `FastAperiodicEstimator` (`< 0.3 ms/epoch`) tracks offline `specparam` with **Pearson $r = 0.9833$**, **Spearman $\rho = 0.9885$**, mean bias `+0.0355`, and **MAE `0.0912`**.  
+> **Hardware & cold-start status:** `BrainFlowSource` wraps BrainFlow's standard `BoardShim` API and has been validated on BrainFlow's `synthetic` board and real Sleep-EDF replay data (`972` epochs); live Bluetooth/serial sessions with physical Muse, OpenBCI, or Crown headsets have not yet been bench-tested. `CausalBaselineTracker` assumes recording begins in (or includes) alert wakefulness: starting an unsupervised stream when a user is already drowsy/sedated anchors $\beta_0$ to a steepened state until waking windows occur.  
 > **Disclaimer:** Research and prototyping tool only — not a medical or clinical diagnostic device.
 
 ## Interactive Demo Capabilities
@@ -14,7 +15,7 @@ A lightweight, `pip`-installable Python library and interactive browser workbenc
 - **Real Sleep-EDF Whole-Night Replay:** Live playback (`1×` to `60×`), click-to-scrub causal timeline, stage jump buttons (`W`, `N1`, `N2`, `N3`, `REM`), ground-truth AASM hypnogram overlay, and live running NREM Spearman $\rho$ (`+0.795`).
 - **Interactive Neurophysics Sandbox:** Real-time sliders for aperiodic slope $\beta$, `7–16 Hz` alpha/spindle burst amplitude, tissue low-pass knee $f_c$, high-frequency EMG noise, and `850 µV` spike artifact injection — alongside a live **7–16 Hz peak-exclusion toggle** so anyone can watch naive log–log OLS tilt under oscillatory peaks.
 - **Custom CSV EEG Upload:** Drop any local single- or multi-column CSV EEG recording directly into the browser (runs 100% client-side) to inspect its live waveform, log–log PSD, and causal $\Delta\beta$ trajectory, and export an annotated CSV.
-- **Sub-millisecond core (`< 0.5 ms / window`):** Pure `numpy` + `scipy` core with strictly causal rolling waking-quantile calibration (`q = 0.15`, zero future lookahead) and automatic artifact gating.
+- **Sub-millisecond core (`< 0.5 ms / window`) & EMG-protected gating:** Pure `numpy` + `scipy` core with strictly causal rolling waking-quantile calibration (`q = 0.15`, zero future lookahead) and automatic artifact gating (`R² < 0.45`, `ptp > 500 µV`, or high-frequency EMG ratio `30–45 Hz / 1.5–45 Hz > 0.35`) so brief spikes and jaw clenches cannot ratchet the waking baseline downward.
 
 ## Installation
 

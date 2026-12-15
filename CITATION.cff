@@ -6,7 +6,7 @@ authors:
   - family-names: "Parwez"
     given-names: "Syed Mohsin"
     orcid: "https://orcid.org/0009-0004-6318-0309"
-version: "2.2.1"
+version: "2.2.2"
 date-released: "2026-12-15"
 license: MIT
 doi: "10.5281/zenodo.18646631"
