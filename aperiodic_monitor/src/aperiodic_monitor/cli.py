@@ -72,7 +72,7 @@ def _cmd_replay(args: argparse.Namespace) -> int:
 
 def _cmd_demo(args: argparse.Namespace) -> int:
     src = SyntheticDriftSource(sfreq=200.0, n_windows=args.windows, step_sleep_sec=args.step_sleep)
-    est_model = FastAperiodicEstimator(sfreq=200.0, welch_sec=4.0)
+    est_model = FastAperiodicEstimator(sfreq=200.0, welch_sec=2.0)
     tracker = CausalBaselineTracker(wake_quantile=args.wake_quantile, warmup_windows=5)
 
     for idx, ch in enumerate(src.stream(), start=1):
@@ -90,7 +90,12 @@ def _cmd_demo(args: argparse.Namespace) -> int:
 
 def _cmd_serve(args: argparse.Namespace) -> int:
     if args.source == "brainflow":
-        tracker = CausalBaselineTracker(wake_quantile=args.wake_quantile, warmup_windows=5)
+        tracker = CausalBaselineTracker(
+            wake_quantile=args.wake_quantile,
+            warmup_windows=5,
+            lock_baseline_after=args.lock_baseline_after,
+            operating_mode=args.mode,
+        )
         with BrainFlowSource(
             board=args.board,
             serial_port=args.serial_port,
@@ -98,7 +103,8 @@ def _cmd_serve(args: argparse.Namespace) -> int:
             window_sec=args.window_sec,
             step_sec=args.step_sleep,
         ) as src:
-            est = FastAperiodicEstimator(sfreq=src.sfreq, welch_sec=min(4.0, args.window_sec))
+            welch_s = min(2.0, args.window_sec / 2.0) if args.window_sec >= 2.0 else args.window_sec
+            est = FastAperiodicEstimator(sfreq=src.sfreq, welch_sec=welch_s)
             serve_live_monitor(
                 src.stream(),
                 est,
@@ -168,6 +174,8 @@ def main(argv: list[str] | None = None) -> int:
     p_srv.add_argument("--window-sec", type=float, default=4.0)
     p_srv.add_argument("--step-sleep", type=float, default=0.25)
     p_srv.add_argument("--wake-quantile", type=float, default=0.15)
+    p_srv.add_argument("--lock-baseline-after", type=int, default=None, help="Optional: lock causal waking baseline after N clean windows (e.g., 180 for 3-min pre-task calibration)")
+    p_srv.add_argument("--mode", choices=["sleep", "vigilance"], default="sleep", help="State-zone operating mode for BrainFlow streaming")
     p_srv.add_argument("--host", default="127.0.0.1")
     p_srv.add_argument("--port", type=int, default=8787)
     p_srv.set_defaults(func=_cmd_serve)

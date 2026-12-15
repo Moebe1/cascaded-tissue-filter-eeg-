@@ -109,6 +109,40 @@ class TestAperiodicMonitor(unittest.TestCase):
         self.assertEqual(emg_snap.state_label, "Artifact")
         self.assertAlmostEqual(emg_snap.beta_baseline, base_before, places=10)
 
+    def test_default_welch_averaging_and_long_stream_baseline_locking(self):
+        # Default welch_sec=2.0 averages overlapping sub-segments on 4.0s live windows
+        est = FastAperiodicEstimator(sfreq=200.0)
+        self.assertEqual(est.welch_sec, 2.0)
+        rng = np.random.RandomState(42)
+        win = SyntheticDriftSource._synth_window(beta=1.1, sfreq=200.0, n_channels=2, n_samples=800, rng=rng)
+        res = est.estimate(win, timestamp=4.0)
+        self.assertFalse(res.artifact_flag)
+        self.assertGreater(res.r2, 0.70)
+
+        # Default max_history=None must NOT evict initial waking windows after >1200 steps
+        from aperiodic_monitor.estimator import SpectralEstimate
+        tr_expand = CausalBaselineTracker(wake_quantile=0.15, warmup_windows=5)
+        for i in range(400):
+            tr_expand.update(SpectralEstimate(i, 1.0, 0.0, 0.0, 0.9, 0.05, 40.0, False))
+        for i in range(400, 1800):
+            s_exp = tr_expand.update(SpectralEstimate(i, 1.8, 0.0, 0.0, 0.9, 0.05, 40.0, False))
+        # 400 / 1800 = 22.2% alert -> 15th percentile stays pinned at 1.0 (rolling 1200 would evict all 400 -> 1.8)
+        self.assertAlmostEqual(s_exp.beta_baseline, 1.0, places=6)
+
+        # Locked initial calibration freezes beta_baseline even under >90% prolonged drowsiness
+        tr_lock = CausalBaselineTracker(
+            wake_quantile=0.15, warmup_windows=5, lock_baseline_after=20, operating_mode="vigilance"
+        )
+        for i in range(20):
+            s_cal = tr_lock.update(SpectralEstimate(i, 1.0, 0.0, 0.0, 0.9, 0.05, 40.0, False))
+        self.assertTrue(s_cal.baseline_locked)
+        self.assertEqual(s_cal.state_label, "Alert")
+        for i in range(20, 500):
+            s_drow = tr_lock.update(SpectralEstimate(i, 1.30, 0.0, 0.0, 0.9, 0.05, 40.0, False))
+        self.assertTrue(s_drow.baseline_locked)
+        self.assertAlmostEqual(s_drow.beta_baseline, 1.0, places=6)
+        self.assertEqual(s_drow.state_label, "Drowsy / Lapse Risk")
+
     def test_brainflow_board_resolution_and_missing_dep_message(self):
         self.assertEqual(BrainFlowSource._resolve_board_id("muse_2"), 38)
         self.assertEqual(BrainFlowSource._resolve_board_id("cyton"), 0)

@@ -1424,7 +1424,6 @@
       update(est) {
         if (!est.artifact_flag && Number.isFinite(est.beta)) {
           this.cleanBetas.push(est.beta);
-          if (this.cleanBetas.length > 1200) this.cleanBetas.shift();
           this.lastValidBeta = est.beta;
           this.lastBase = quantileSorted(this.cleanBetas, this.wakeQuantile);
         }

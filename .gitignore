@@ -13,3 +13,6 @@ dist/
 
 # Large binary replay caches (kept locally for offline demos)
 sprint_outputs/*.npz
+
+# Local skill license caches
+.licenses/

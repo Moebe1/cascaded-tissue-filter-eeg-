@@ -17,10 +17,10 @@
 
 Scalp EEG power spectra exhibit a broadband aperiodic component $P(f) \propto f^{-\beta}$ shaped by cortical synaptic excitation–inhibition dynamics (Gao et al., 2017; Lendner et al., 2020), neuronal membrane RC low-pass filtering ($\tau_m \approx 10\text{–}30\text{ ms}$; McCormick et al., 1985), and cranial spatial volume conduction (Nunez & Srinivasan, 2006).
 
-This repository brings together three reproducible deliverables:
+This repository provides the **external-intervention follow-up** to two recent 2026 preprints—[Bindra & Panwar (2026)](https://arxiv.org/abs/2606.08583) (diagnostic test-time $1/f$ flattening showing `> 0.42` sleep–wake drops and minimal motor-imagery reliance, leaving training/preprocessing interventions open) and [Sigdel (2026)](https://arxiv.org/abs/2607.11950) (an internal renormalization-group $1/f^\beta$ transformer prior that matched a vanilla transformer at `77.3%` vs. `77.0%`, $p = 0.294$ on $N=5$ Sleep-EDF)—bringing together three reproducible deliverables:
 
-1. **6-Run Empirical Spectral & ML Decoding Audit ([`paper_audit/MANUSCRIPT_NOTE.md`](paper_audit/MANUSCRIPT_NOTE.md)):** Evaluates `105,132` unique EEG epochs (`BNCI2014001` motor imagery $N=9$ and full `Sleep-EDF Cassette` $N=78$, ages `25–101`) across three decoder families (`frozen CBraMod`, `EEGNet`, single-epoch `SleepCNN`), with independent subject-level inference and complete **23-test Holm–Bonferroni** multiple-testing control.
-2. **Real-Time Causal EEG Monitor (`pip`-installable, [`aperiodic_monitor/`](aperiodic_monitor/README.md)):** A lightweight `numpy` + `scipy` Python library and interactive HTML workbench (`< 0.5 ms/window`, BrainFlow-compatible) tracking causal waking-baseline-referenced $\Delta\beta$ and high-minus-low sub-band slope curvature with zero future lookahead.
+1. **6-Run Empirical Spectral & ML Decoding Audit ([`paper_audit/MANUSCRIPT_NOTE.md`](paper_audit/MANUSCRIPT_NOTE.md)):** Evaluates `105,132` unique EEG epochs (`BNCI2014001` motor imagery $N=9$ and full `Sleep-EDF Cassette` $N=78$, ages `25–101`) across FiLM conditioning, adversarial/orthogonal erasure, and bounded static inverse equalization on three decoder families (`frozen CBraMod`, `EEGNet`, single-epoch `SleepCNN`), with independent subject-level inference and complete **23-test Holm–Bonferroni** multiple-testing control.
+2. **Real-Time Causal EEG Monitor (`pip`-installable `v0.2.0`, [`aperiodic_monitor/`](aperiodic_monitor/README.md)):** A lightweight `numpy` + `scipy` Python library and interactive HTML workbench (`< 0.5 ms/window`, BrainFlow-compatible) tracking causal waking-baseline-referenced $\Delta\beta$ and high-minus-low sub-band slope curvature with zero future lookahead, validated on whole-night Sleep-EDF replay and stress-tested on 10.3 hours of continuous waking driving EEG ([Cao et al., 2019](https://doi.org/10.6084/m9.figshare.7666055.v3); [Cui et al., 2021](https://doi.org/10.6084/m9.figshare.14273687.v3)).
 3. **Zero-Install Web Demo ([`docs/index.html`](docs/index.html) → [Live Site](https://moebe1.github.io/cascaded-tissue-filter-eeg-/)):** A standalone browser port with an embedded radix-2 Welch DSP engine so anyone can explore real Sleep-EDF replay, live physics sliders, and local CSV analysis without installing Python.
 
 ---
@@ -79,14 +79,16 @@ aperiodic-monitor export-demo --out docs/index.html
 ```python
 from aperiodic_monitor import BrainFlowSource, CausalBaselineTracker, FastAperiodicEstimator
 
+# Sleep / sedation (expanding causal waking baseline); for sustained waking vigilance,
+# pass lock_baseline_after=180, operating_mode="vigilance"
 tracker = CausalBaselineTracker(wake_quantile=0.15, warmup_windows=5)
 with BrainFlowSource(board="muse_2", window_sec=4.0, step_sec=1.0) as src:
-    estimator = FastAperiodicEstimator(sfreq=src.sfreq, welch_sec=4.0)
+    estimator = FastAperiodicEstimator(sfreq=src.sfreq, welch_sec=2.0)
     for chunk in src.stream():
         snap = tracker.update(estimator.estimate(chunk.data_uv, timestamp=chunk.timestamp))
         print(f"t={snap.timestamp:5.1f}s | beta={snap.beta:.2f} | Δbeta={snap.delta_beta_smooth:+.2f} | {snap.state_label}")
 ```
-*Parity & hardware notes:* Across the `972`-epoch held-out Sleep-EDF night (`Subject 25`), `FastAperiodicEstimator` matches offline `specparam` with **Pearson $r = 0.9833$**, **Spearman $\rho = 0.9885$**, bias `+0.0355`, and MAE `0.0912`, while gating spikes (`> 500 µV`), poor fits (`R² < 0.45`), and high-frequency EMG bursts (`> 35%` power in `30–45 Hz`) before updating the causal waking quantile. `BrainFlowSource` wraps BrainFlow's standard `BoardShim` API and has been validated on BrainFlow's `synthetic` board and real Sleep-EDF replay recordings; live physical Muse, OpenBCI, or Crown sessions have not yet been bench-tested, and unsupervised cold-starts during already-drowsy states anchor $\beta_0$ to a steepened baseline until alert wake windows occur.
+*Parity, waking-vigilance boundary, & hardware notes:* Across the `972`-epoch held-out Sleep-EDF night (`Subject 25`), `FastAperiodicEstimator` matches offline `specparam` with **Pearson $r = 0.9816$**, **Spearman $\rho = 0.9871$**, bias `+0.0407`, and MAE `0.0916` at the `v0.2.0` default `welch_sec=2.0` (`r = 0.9833`, $\rho = 0.9885$, MAE `0.0912` at `welch_sec=4.0`), while gating spikes (`> 500 µV`), poor fits (`R² < 0.45`), and high-frequency EMG bursts (`> 35%` power in `30–45 Hz`) before updating the expanding causal waking quantile (`max_history=None`). On public sustained-attention driving EEG ([`sadt_vigilance_benchmark.json`](aperiodic_monitor/benchmarks/sadt_vigilance_benchmark.json)), peak-excluded $\beta$ still tracks drowsiness reproducibly at posterior/midline leads (`10/10` continuous subjects positive on `Pz/O1/Oz/O2`, $p_W = 0.0020$; `10/11` on Cui 2021, $p_W = 0.0068$), but waking shifts are ~7× smaller than NREM sleep and classic oscillatory $\log_{10}((\theta+\alpha)/\beta)$ remains stronger during continuous driving (`0.764` vs. `0.646` AUC; frontal-only `Fp1/Fp2/Fz` was null, $p = 0.625$). `BrainFlowSource` wraps BrainFlow's standard `BoardShim` API and has been validated on BrainFlow's `synthetic` board, real Sleep-EDF replay, and continuous driving recordings; live physical Muse, OpenBCI, or Crown sessions have not yet been bench-tested.
 
 ### Reproduce Audit Figures & Tests
 ```bash
@@ -115,9 +117,10 @@ cascaded-tissue-filter-eeg-/
 │   ├── generate_audit_figures.py      # Reproducible stats, 23-test Holm correction & 300-DPI figures
 │   ├── audit_stats_verified.json      # Verified paired statistics, 95% CIs & p_Holm
 │   └── figures/                       # Fig. 1 (spectral signatures) & Fig. 2 (23-comparison ML forest plot)
-├── aperiodic_monitor/                 # pip-installable real-time causal EEG package
+├── aperiodic_monitor/                 # pip-installable real-time causal EEG package (v0.2.0)
 │   ├── pyproject.toml
 │   ├── README.md
+│   ├── benchmarks/                    # Verified SADT waking-vigilance benchmark JSON
 │   ├── src/aperiodic_monitor/         # Estimator, causal tracker, BrainFlow, workbench server
 │   └── tests/                         # Unit & integration tests
 ├── sprint_outputs/                    # Complete 6-run postmortem, CSVs, JSONs, plots

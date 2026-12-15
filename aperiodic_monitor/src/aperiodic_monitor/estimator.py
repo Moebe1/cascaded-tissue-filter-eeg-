@@ -40,7 +40,7 @@ class FastAperiodicEstimator:
         exclude_band: tuple[float, float] = (7.0, 16.0),
         low_subband: tuple[float, float] = (1.5, 8.0),
         high_subband: tuple[float, float] = (20.0, 45.0),
-        welch_sec: float = 4.0,
+        welch_sec: float = 2.0,
         min_r2: float = 0.45,
         max_ptp_uv: float = 500.0,
         max_emg_ratio: float = 0.35,
