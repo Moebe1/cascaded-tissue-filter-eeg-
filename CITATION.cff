@@ -1,35 +1,28 @@
 cff-version: 1.2.0
-message: "If you use this software, please cite it as below."
+message: "If you use this software, audit, or interactive workbench, please cite it as below."
 type: software
-title: "Cascaded Tissue Filter Model of the EEG Aperiodic Spectrum"
+title: "Cascaded Tissue Filter and EEG Aperiodic Spectrum: Empirical Audit and Real-Time Causal Monitor"
 authors:
   - family-names: "Parwez"
     given-names: "Syed Mohsin"
     orcid: "https://orcid.org/0009-0004-6318-0309"
-version: "1.0.0"
-date-released: "2026-02-15"
+version: "2.0.0"
+date-released: "2026-12-15"
 license: MIT
+doi: "10.5281/zenodo.18646632"
 repository-code: "https://github.com/Moebe1/cascaded-tissue-filter-eeg-"
+url: "https://moebe1.github.io/cascaded-tissue-filter-eeg-/"
 abstract: >-
-  Computational code and analysis pipelines for a three-component biophysical
-  model that derives the EEG aperiodic spectral slope from microtubule
-  sub-harmonic oscillations filtered through neuronal membrane RC circuits
-  and skull spatial low-pass filtering.
+  Biophysical validation of two-pole membrane-and-skull EEG spectral filtering,
+  a 6-run empirical negative-result audit of aperiodic conditioning, subspace
+  erasure, and inverse tissue equalization across 105,132 EEG epochs, and a
+  pip-installable real-time causal Delta-beta BrainFlow monitor with an
+  interactive browser workbench.
 keywords:
-  - microtubules
-  - aperiodic exponent
   - EEG
-  - spectral analysis
-  - tissue filter
-  - membrane time constant
+  - aperiodic exponent
   - 1/f noise
-preferred-citation:
-  type: article
-  authors:
-    - family-names: "Parwez"
-      given-names: "Syed Mohsin"
-      orcid: "https://orcid.org/0009-0004-6318-0309"
-  title: "Microtubule Sub-Harmonics as Broadband Neural Source: A Cascaded Tissue Filter Model of the EEG Aperiodic Spectrum with Literature-Constrained Biophysical Parameters"
-  journal: "bioRxiv"
-  year: 2026
-  doi: "PLACEHOLDER"
+  - cascaded tissue filter
+  - sleep staging
+  - BrainFlow
+  - neurophysics
