@@ -123,8 +123,8 @@ class BrainFlowSource:
 class SyntheticDriftSource:
     """
     Zero-dependency colored-noise EEG simulator supporting both smooth sleep-cycle
-    sweeps and live interactive neurophysics controls (1/f slope, alpha/spindle peaks,
-    tissue low-pass knee, EMG bursts, and movement artifacts).
+    sweeps and live interactive signal controls (1/f slope, alpha/spindle peaks,
+    generic low-pass roll-off, EMG bursts, and movement artifacts).
     """
 
     def __init__(
@@ -152,7 +152,7 @@ class SyntheticDriftSource:
         rng: np.random.RandomState,
         alpha_amp: float = 0.0,
         alpha_freq: float = 10.0,
-        tissue_cutoff_hz: float = 0.0,
+        lowpass_cutoff_hz: float = 0.0,
         emg_amp: float = 0.0,
         spike_uv: float = 0.0,
     ) -> np.ndarray:
@@ -161,9 +161,9 @@ class SyntheticDriftSource:
         pos = freqs >= 0.5
         amp[pos] = (freqs[pos] / 8.0) ** (-beta / 2.0)
 
-        # Optional cascaded tissue low-pass knee (steepens high frequencies -> positive sub-band gradient)
-        if tissue_cutoff_hz and tissue_cutoff_hz > 2.0:
-            amp[pos] *= 1.0 / np.sqrt(1.0 + (freqs[pos] / float(tissue_cutoff_hz)) ** 2)
+        # Optional generic 1st-order low-pass filter (steepens high frequencies -> positive sub-band gradient)
+        if lowpass_cutoff_hz and lowpass_cutoff_hz > 2.0:
+            amp[pos] *= 1.0 / np.sqrt(1.0 + (freqs[pos] / float(lowpass_cutoff_hz)) ** 2)
 
         z = (rng.randn(n_channels, len(freqs)) + 1j * rng.randn(n_channels, len(freqs))) * amp[None, :]
         sig = np.fft.irfft(z, n=n_samples, axis=-1)

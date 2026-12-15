@@ -56,18 +56,18 @@ class TestAperiodicMonitor(unittest.TestCase):
         self.assertTrue(det_clean["exclude_peaks"])
         self.assertFalse(det_naive["exclude_peaks"])
 
-    def test_tissue_knee_produces_positive_subband_gradient(self):
+    def test_lowpass_cutoff_produces_positive_subband_gradient(self):
         est = FastAperiodicEstimator(sfreq=200.0, welch_sec=4.0)
         rng = np.random.RandomState(17)
         win_flat = SyntheticDriftSource._synth_window(
-            beta=1.30, sfreq=200.0, n_channels=2, n_samples=6000, rng=rng, tissue_cutoff_hz=0.0
+            beta=1.30, sfreq=200.0, n_channels=2, n_samples=6000, rng=rng, lowpass_cutoff_hz=0.0
         )
-        win_knee = SyntheticDriftSource._synth_window(
-            beta=1.30, sfreq=200.0, n_channels=2, n_samples=6000, rng=rng, tissue_cutoff_hz=12.0
+        win_lp = SyntheticDriftSource._synth_window(
+            beta=1.30, sfreq=200.0, n_channels=2, n_samples=6000, rng=rng, lowpass_cutoff_hz=12.0
         )
         g_flat = est.estimate(win_flat).subband_gradient
-        g_knee = est.estimate(win_knee).subband_gradient
-        self.assertGreater(g_knee - g_flat, 0.4)
+        g_lp = est.estimate(win_lp).subband_gradient
+        self.assertGreater(g_lp - g_flat, 0.4)
 
     def test_causal_baseline_has_zero_future_leakage_and_gates_artifacts(self):
         est = FastAperiodicEstimator(sfreq=200.0, welch_sec=4.0)

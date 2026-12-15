@@ -30,7 +30,7 @@ SANDBOX_PRESETS: dict[str, dict[str, Any]] = {
         "target_beta": 1.10,
         "alpha_amp": 22.0,
         "alpha_freq": 10.0,
-        "tissue_cutoff_hz": 0.0,
+        "lowpass_cutoff_hz": 0.0,
         "emg_amp": 3.0,
         "emg_burst": False,
     },
@@ -39,7 +39,7 @@ SANDBOX_PRESETS: dict[str, dict[str, Any]] = {
         "target_beta": 1.55,
         "alpha_amp": 6.0,
         "alpha_freq": 9.5,
-        "tissue_cutoff_hz": 18.0,
+        "lowpass_cutoff_hz": 0.0,
         "emg_amp": 1.5,
         "emg_burst": False,
     },
@@ -48,7 +48,7 @@ SANDBOX_PRESETS: dict[str, dict[str, Any]] = {
         "target_beta": 2.15,
         "alpha_amp": 24.0,
         "alpha_freq": 13.0,
-        "tissue_cutoff_hz": 0.0,
+        "lowpass_cutoff_hz": 0.0,
         "emg_amp": 0.5,
         "emg_burst": False,
     },
@@ -57,7 +57,7 @@ SANDBOX_PRESETS: dict[str, dict[str, Any]] = {
         "target_beta": 2.65,
         "alpha_amp": 1.5,
         "alpha_freq": 10.0,
-        "tissue_cutoff_hz": 0.0,
+        "lowpass_cutoff_hz": 0.0,
         "emg_amp": 0.2,
         "emg_burst": False,
     },
@@ -66,7 +66,7 @@ SANDBOX_PRESETS: dict[str, dict[str, Any]] = {
         "target_beta": 1.70,
         "alpha_amp": 2.0,
         "alpha_freq": 10.0,
-        "tissue_cutoff_hz": 15.0,
+        "lowpass_cutoff_hz": 0.0,
         "emg_amp": 0.5,
         "emg_burst": False,
     },
@@ -75,7 +75,7 @@ SANDBOX_PRESETS: dict[str, dict[str, Any]] = {
         "target_beta": 1.15,
         "alpha_amp": 6.0,
         "alpha_freq": 10.0,
-        "tissue_cutoff_hz": 0.0,
+        "lowpass_cutoff_hz": 0.0,
         "emg_amp": 32.0,
         "emg_burst": True,
     },
@@ -83,7 +83,7 @@ SANDBOX_PRESETS: dict[str, dict[str, Any]] = {
         "auto_sweep": True,
         "alpha_amp": 12.0,
         "alpha_freq": 10.0,
-        "tissue_cutoff_hz": 0.0,
+        "lowpass_cutoff_hz": 0.0,
         "emg_amp": 1.0,
         "emg_burst": False,
     },
@@ -144,8 +144,8 @@ class InteractiveWorkbench:
     Supports live switching between:
       - 'replay': Real Sleep-EDF whole-night replay with instant causal scrubbing,
                   stage jumps, playback speed, and live Spearman rho tracking.
-      - 'sandbox': Real-time synthetic EEG neurophysics simulator with live sliders
-                   (1/f beta, alpha/spindle burst, tissue low-pass knee, EMG/spike).
+      - 'sandbox': Real-time synthetic EEG signal simulator with live sliders
+                   (1/f beta, alpha/spindle burst, generic low-pass cutoff, EMG/spike).
       - 'brainflow': Optional live BrainFlow headset stream when attached.
     """
 
@@ -178,7 +178,7 @@ class InteractiveWorkbench:
         self.target_beta = 1.15
         self.alpha_amp = 12.0
         self.alpha_freq = 10.0
-        self.tissue_cutoff_hz = 0.0
+        self.lowpass_cutoff_hz = 0.0
         self.emg_amp = 1.0
         self.emg_burst = False
         self._pending_spike = False
@@ -340,11 +340,11 @@ class InteractiveWorkbench:
             beta = float(np.interp(phase * (len(anchors) - 1), np.arange(len(anchors)), anchors))
             self.target_beta = round(beta, 2)
             alpha_a = self.alpha_amp if beta < 1.40 else min(self.alpha_amp, 2.5)
-            cutoff = 16.0 if (1.55 <= beta <= 1.85 and phase > 0.65) else self.tissue_cutoff_hz
+            cutoff = float(self.lowpass_cutoff_hz)
         else:
             beta = float(self.target_beta)
             alpha_a = float(self.alpha_amp)
-            cutoff = float(self.tissue_cutoff_hz)
+            cutoff = float(self.lowpass_cutoff_hz)
 
         spike_uv = 850.0 if (self._pending_spike or self.emg_burst) else 0.0
         self._pending_spike = False
@@ -356,7 +356,7 @@ class InteractiveWorkbench:
             rng=self._rng,
             alpha_amp=alpha_a,
             alpha_freq=self.alpha_freq,
-            tissue_cutoff_hz=cutoff,
+            lowpass_cutoff_hz=cutoff,
             emg_amp=self.emg_amp,
             spike_uv=spike_uv,
         )
@@ -470,7 +470,7 @@ class InteractiveWorkbench:
                 ("target_beta", 0.4, 3.2),
                 ("alpha_amp", 0.0, 45.0),
                 ("alpha_freq", 7.5, 15.5),
-                ("tissue_cutoff_hz", 0.0, 40.0),
+                ("lowpass_cutoff_hz", 0.0, 40.0),
                 ("emg_amp", 0.0, 40.0),
             ):
                 if key in cmd:
@@ -506,7 +506,7 @@ class InteractiveWorkbench:
                 elif cmd.get("step_once"):
                     self._step_replay_locked()
             else:
-                if cmd.get("step_once") or (not self.playing and any(k in cmd for k in ("preset", "target_beta", "alpha_amp", "alpha_freq", "tissue_cutoff_hz", "emg_amp", "exclude_peaks", "inject_spike"))):
+                if cmd.get("step_once") or (not self.playing and any(k in cmd for k in ("preset", "target_beta", "alpha_amp", "alpha_freq", "lowpass_cutoff_hz", "emg_amp", "exclude_peaks", "inject_spike"))):
                     self._step_sandbox_locked()
 
         return self.to_payload()
@@ -556,7 +556,7 @@ class InteractiveWorkbench:
                         "target_beta": self.target_beta,
                         "alpha_amp": self.alpha_amp,
                         "alpha_freq": self.alpha_freq,
-                        "tissue_cutoff_hz": self.tissue_cutoff_hz,
+                        "lowpass_cutoff_hz": self.lowpass_cutoff_hz,
                         "emg_amp": self.emg_amp,
                         "emg_burst": self.emg_burst,
                     },

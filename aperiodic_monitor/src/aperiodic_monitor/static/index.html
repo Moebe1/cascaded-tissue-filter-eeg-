@@ -889,7 +889,7 @@
           </div>
           <div class="guide-card">
             <div class="guide-kicker">2. Why Relative Δβ Works Across People</div>
-            <p>Skull thickness, skin contact, and age shift every person’s resting slope. Subtracting your own online awake baseline (<strong>Δβ = β − β₀</strong>) self-calibrates out-of-the-box with zero prior training night.</p>
+            <p>Age, electrode contact, and individual anatomy shift every person’s resting slope. Subtracting your own online awake baseline (<strong>Δβ = β − β₀</strong>) self-calibrates out-of-the-box with zero prior training night.</p>
           </div>
           <div class="guide-card">
             <div class="guide-kicker">3. Why Transparent DSP Alongside Deep Learning</div>
@@ -1027,9 +1027,9 @@
           <span class="exp-title">2. Break Naive 1/f Fits with a 10 Hz Alpha Wave</span>
           <span class="exp-desc">Inject a 35 µV alpha burst with peak exclusion OFF—then check the box below to see the fit line snap back onto true β.</span>
         </button>
-        <button type="button" class="exp-card" data-exp="tissue-knee">
-          <span class="exp-title">3. See Low-Pass Spectral Roll-Off (Knee)</span>
-          <span class="exp-desc">Turn on a 14 Hz low-pass knee in the Physics Lab and watch the high-frequency slope bend steeper than the low-frequency slope.</span>
+        <button type="button" class="exp-card" data-exp="lowpass-knee">
+          <span class="exp-title">3. See Low-Pass Spectral Roll-Off</span>
+          <span class="exp-desc">Turn on a generic 14 Hz low-pass filter in the Physics Lab and watch high frequencies roll off steeper than low frequencies.</span>
         </button>
         <button type="button" class="exp-card" data-exp="artifact-gate">
           <span class="exp-title">4. Test Automatic Jaw-Clench Protection</span>
@@ -1096,7 +1096,7 @@
 
         <div class="slider-row">
           <div class="slider-head">
-            <label for="sl-cutoff">Tissue Low-Pass Cutoff f_c (0 = off, Hz)</label>
+            <label for="sl-cutoff">Low-Pass Filter Cutoff f_c (0 = off, Hz)</label>
             <span id="val-cutoff" class="slider-val">Off</span>
           </div>
           <input type="range" id="sl-cutoff" min="0" max="35" step="1" value="0" />
@@ -1502,7 +1502,7 @@
         const f = (k * sfreq) / nfft;
         if (f < 0.5) continue;
         let amp = Math.pow(f / 8.0, -beta / 2.0);
-        if (opts.tissueCutoff > 2.0) amp /= Math.sqrt(1 + Math.pow(f / opts.tissueCutoff, 2));
+        if (opts.lowpassCutoff > 2.0) amp /= Math.sqrt(1 + Math.pow(f / opts.lowpassCutoff, 2));
         const a = randNorm() * amp, b = randNorm() * amp;
         re[k] = a; im[k] = b;
         re[nfft - k] = a; im[nfft - k] = -b;
@@ -1559,13 +1559,13 @@
     // 3. Standalone / Client-Side Controller (also handles Custom CSV Uploads!)
     // =========================================================================
     const PRESETS = {
-      wake_alpha: { auto_sweep: false, target_beta: 1.10, alpha_amp: 22, alpha_freq: 10.0, tissue_cutoff_hz: 0, emg_amp: 3, emg_burst: false },
-      drowsy_n1: { auto_sweep: false, target_beta: 1.55, alpha_amp: 6, alpha_freq: 9.5, tissue_cutoff_hz: 18, emg_amp: 1.5, emg_burst: false },
-      spindle_n2: { auto_sweep: false, target_beta: 2.15, alpha_amp: 24, alpha_freq: 13.0, tissue_cutoff_hz: 0, emg_amp: 0.5, emg_burst: false },
-      deep_n3: { auto_sweep: false, target_beta: 2.65, alpha_amp: 1.5, alpha_freq: 10.0, tissue_cutoff_hz: 0, emg_amp: 0.2, emg_burst: false },
-      rem_like: { auto_sweep: false, target_beta: 1.70, alpha_amp: 2.0, alpha_freq: 10.0, tissue_cutoff_hz: 15, emg_amp: 0.5, emg_burst: false },
-      jaw_clench: { auto_sweep: false, target_beta: 1.15, alpha_amp: 6.0, alpha_freq: 10.0, tissue_cutoff_hz: 0, emg_amp: 32, emg_burst: true },
-      auto_cycle: { auto_sweep: true, alpha_amp: 12, alpha_freq: 10.0, tissue_cutoff_hz: 0, emg_amp: 1, emg_burst: false },
+      wake_alpha: { auto_sweep: false, target_beta: 1.10, alpha_amp: 22, alpha_freq: 10.0, lowpass_cutoff_hz: 0, emg_amp: 3, emg_burst: false },
+      drowsy_n1: { auto_sweep: false, target_beta: 1.55, alpha_amp: 6, alpha_freq: 9.5, lowpass_cutoff_hz: 0, emg_amp: 1.5, emg_burst: false },
+      spindle_n2: { auto_sweep: false, target_beta: 2.15, alpha_amp: 24, alpha_freq: 13.0, lowpass_cutoff_hz: 0, emg_amp: 0.5, emg_burst: false },
+      deep_n3: { auto_sweep: false, target_beta: 2.65, alpha_amp: 1.5, alpha_freq: 10.0, lowpass_cutoff_hz: 0, emg_amp: 0.2, emg_burst: false },
+      rem_like: { auto_sweep: false, target_beta: 1.70, alpha_amp: 2.0, alpha_freq: 10.0, lowpass_cutoff_hz: 0, emg_amp: 0.5, emg_burst: false },
+      jaw_clench: { auto_sweep: false, target_beta: 1.15, alpha_amp: 6.0, alpha_freq: 10.0, lowpass_cutoff_hz: 0, emg_amp: 32, emg_burst: true },
+      auto_cycle: { auto_sweep: true, alpha_amp: 12, alpha_freq: 10.0, lowpass_cutoff_hz: 0, emg_amp: 1, emg_burst: false },
     };
 
     class LocalEngine {
@@ -1607,7 +1607,7 @@
           target_beta: 1.15,
           alpha_amp: 12,
           alpha_freq: 10.0,
-          tissue_cutoff_hz: 0,
+          lowpass_cutoff_hz: 0,
           emg_amp: 1,
           emg_burst: false,
         };
@@ -1719,7 +1719,7 @@
         const idx = this.sandboxStep++;
         let beta = this.cfg.target_beta;
         let alphaA = this.cfg.alpha_amp;
-        let cutoff = this.cfg.tissue_cutoff_hz;
+        let cutoff = this.cfg.lowpass_cutoff_hz;
         if (this.cfg.auto_sweep) {
           const anchors = [1.05, 1.12, 1.55, 2.15, 2.65, 2.25, 1.70, 1.10];
           const p = ((idx % 80) / 80) * (anchors.length - 1);
@@ -1727,14 +1727,14 @@
           beta = anchors[i0] + (anchors[Math.min(anchors.length - 1, i0 + 1)] - anchors[i0]) * frac;
           this.cfg.target_beta = Number(beta.toFixed(2));
           alphaA = beta < 1.4 ? this.cfg.alpha_amp : Math.min(this.cfg.alpha_amp, 2.5);
-          cutoff = beta >= 1.55 && beta <= 1.85 && (idx % 80) > 50 ? 16 : this.cfg.tissue_cutoff_hz;
+          cutoff = this.cfg.lowpass_cutoff_hz;
         }
         const spike = this.pendingSpike || this.cfg.emg_burst ? 850 : 0;
         this.pendingSpike = false;
         const sig = synthWindowJS(beta, 200, 1200, {
           alphaAmp: alphaA,
           alphaFreq: this.cfg.alpha_freq,
-          tissueCutoff: cutoff,
+          lowpassCutoff: cutoff,
           emgAmp: this.cfg.emg_amp,
           spikeUv: spike,
         });
@@ -1803,7 +1803,7 @@
           Object.assign(this.cfg, PRESETS[cmd.preset]);
           if (cmd.preset === "jaw_clench") this.pendingSpike = true;
         }
-        for (const k of ["target_beta", "alpha_amp", "alpha_freq", "tissue_cutoff_hz", "emg_amp"]) {
+        for (const k of ["target_beta", "alpha_amp", "alpha_freq", "lowpass_cutoff_hz", "emg_amp"]) {
           if (k in cmd) {
             this.cfg[k] = Number(cmd[k]);
             if (k === "target_beta") this.cfg.auto_sweep = false;
@@ -2172,8 +2172,8 @@
       if (d.mode === "sandbox" && !cfg.exclude_peaks && cfg.alpha_amp >= 18) {
         return `<strong>Peak Trap Active (7–16 Hz Exclusion OFF):</strong> The large ${Math.round(cfg.alpha_amp)} µV alpha/spindle bump in Chart 2 is pulling the blue fit line off the true background slope (R² = ${fmtNum(cur.r2, 2)}). Check <em>Ignore 7–16 Hz alpha/spindle waves</em> below to watch it snap back.`;
       }
-      if (d.mode === "sandbox" && cfg.tissue_cutoff_hz > 2 && Number.isFinite(cur.subband_gradient) && cur.subband_gradient > 0.5) {
-        return `<strong>Tissue Low-Pass Curvature (${Math.round(cfg.tissue_cutoff_hz)} Hz knee):</strong> In Chart 2, the purple high-frequency line (20–45 Hz) drops noticeably steeper than the green low-frequency line (1.5–8 Hz), yielding a positive bend of ${fmtNum(cur.subband_gradient, 2, true)}.`;
+      if (d.mode === "sandbox" && cfg.lowpass_cutoff_hz > 2 && Number.isFinite(cur.subband_gradient) && cur.subband_gradient > 0.5) {
+        return `<strong>Low-Pass Spectral Roll-Off (${Math.round(cfg.lowpass_cutoff_hz)} Hz cutoff):</strong> In Chart 2, the purple high-frequency line (20–45 Hz) drops noticeably steeper than the green low-frequency line (1.5–8 Hz), yielding a positive bend of ${fmtNum(cur.subband_gradient, 2, true)}.`;
       }
       const truthNote = cur.true_label ? ` (Doctor-scored: <strong>${cur.true_label}</strong>)` : "";
       if (cur.state_label.includes("N3")) {
@@ -2272,7 +2272,7 @@
         setSl("sl-ewma", c.ewma_alpha, c.ewma_alpha.toFixed(2));
         setSl("sl-beta", c.target_beta, `${c.target_beta.toFixed(2)}${c.auto_sweep ? " (auto)" : ""}`);
         setSl("sl-alpha", c.alpha_amp, `${Math.round(c.alpha_amp)} µV @ ${c.alpha_freq.toFixed(1)} Hz`);
-        setSl("sl-cutoff", c.tissue_cutoff_hz, c.tissue_cutoff_hz > 2 ? `${Math.round(c.tissue_cutoff_hz)} Hz knee` : "Off");
+        setSl("sl-cutoff", c.lowpass_cutoff_hz, c.lowpass_cutoff_hz > 2 ? `${Math.round(c.lowpass_cutoff_hz)} Hz cutoff` : "Off");
         setSl("sl-emg", c.emg_amp, `${Math.round(c.emg_amp)} µV`);
       }
 
@@ -2386,16 +2386,16 @@
           sendControl({
             mode: "sandbox", playing: true, speed: 4,
             auto_sweep: false, target_beta: 1.25, alpha_amp: 35, alpha_freq: 10.0,
-            tissue_cutoff_hz: 0, emg_amp: 0, emg_burst: false, exclude_peaks: false,
+            lowpass_cutoff_hz: 0, emg_amp: 0, emg_burst: false, exclude_peaks: false,
           });
           announce("Experiment 2 active: 35 uV alpha burst with peak exclusion OFF. Check the box below to watch the fit recover.");
-        } else if (exp === "tissue-knee") {
+        } else if (exp === "lowpass-knee") {
           sendControl({
             mode: "sandbox", playing: true, speed: 4,
-            auto_sweep: false, target_beta: 1.30, alpha_amp: 2, tissue_cutoff_hz: 14,
+            auto_sweep: false, target_beta: 1.30, alpha_amp: 2, lowpass_cutoff_hz: 14,
             emg_amp: 0, emg_burst: false, exclude_peaks: true,
           });
-          announce("Experiment 3 active: 14 Hz tissue low-pass knee creating a positive high-vs-low bend.");
+          announce("Experiment 3 active: 14 Hz low-pass filter creating a positive high-vs-low bend.");
         } else if (exp === "artifact-gate") {
           sendControl({ mode: "sandbox", playing: true, speed: 4, preset: "jaw_clench", inject_spike: true });
           announce("Experiment 4 active: Jaw clench + 850 uV spike blocked to protect awake baseline.");
@@ -2429,7 +2429,7 @@
     bindSlider("sl-ewma", v => ({ ewma_alpha: v }));
     bindSlider("sl-beta", v => ({ target_beta: v, auto_sweep: false }));
     bindSlider("sl-alpha", v => ({ alpha_amp: v }));
-    bindSlider("sl-cutoff", v => ({ tissue_cutoff_hz: v }));
+    bindSlider("sl-cutoff", v => ({ lowpass_cutoff_hz: v }));
     bindSlider("sl-emg", v => ({ emg_amp: v, emg_burst: false }));
 
     document.getElementById("chk-exclude").addEventListener("change", e => {
@@ -2489,7 +2489,7 @@
         const p = (w / (nWin - 1)) * (anchors.length - 1);
         const i0 = Math.floor(p), frac = p - i0;
         const b = anchors[i0] + (anchors[Math.min(anchors.length - 1, i0 + 1)] - anchors[i0]) * frac;
-        const seg = synthWindowJS(b, sfreq, sfreq * winSec, { alphaAmp: b < 1.35 ? 16 : 2, alphaFreq: 10, tissueCutoff: 0, emgAmp: 1, spikeUv: w === 22 ? 900 : 0 });
+        const seg = synthWindowJS(b, sfreq, sfreq * winSec, { alphaAmp: b < 1.35 ? 16 : 2, alphaFreq: 10, lowpassCutoff: 0, emgAmp: 1, spikeUv: w === 22 ? 900 : 0 });
         total.set(seg, w * sfreq * winSec);
       }
       document.getElementById("csv-sfreq").value = "200";
