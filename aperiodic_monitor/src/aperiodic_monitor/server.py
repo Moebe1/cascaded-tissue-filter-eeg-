@@ -210,9 +210,9 @@ class InteractiveWorkbench:
         self.latency_ms: float = 0.0
         self.history: list[dict] = []
 
-        # Prime with initial causal warmup windows so the dashboard renders immediately
+        # Prime through first full sleep cycle (~3.5 h) so sleep waves & Spearman rho are immediately visible
         if self.mode == "replay" and self.replay_source is not None:
-            self._causal_scrub_locked(min(15, len(self.replay_source) - 1))
+            self._causal_scrub_locked(min(420, len(self.replay_source) - 1))
         else:
             for _ in range(8):
                 self._step_sandbox_locked()
