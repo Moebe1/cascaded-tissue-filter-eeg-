@@ -1,4 +1,4 @@
-"""CLI entry point for aperiodic-monitor (replay, demo, serve)."""
+"""CLI entry point for aperiodic-monitor (replay, demo, serve, export-demo)."""
 
 from __future__ import annotations
 
@@ -11,9 +11,22 @@ import numpy as np
 from scipy.stats import spearmanr
 
 from .baseline import CausalBaselineTracker
+from .demo_export import export_standalone_demo
 from .estimator import FastAperiodicEstimator
-from .server import serve_live_monitor
+from .server import InteractiveWorkbench, serve_interactive_workbench, serve_live_monitor
 from .stream import BrainFlowSource, SleepEDFReplaySource, SyntheticDriftSource
+
+
+def _auto_detect_demo_npz() -> Path | None:
+    """Locate the bundled repo Sleep-EDF demo night if running from the workspace."""
+    candidates = [
+        Path.cwd() / "sprint_outputs" / "demo_night_eeg_d8820cb5.npz",
+        Path(__file__).resolve().parents[3] / "sprint_outputs" / "demo_night_eeg_d8820cb5.npz",
+    ]
+    for c in candidates:
+        if c.exists():
+            return c
+    return None
 
 
 def _cmd_replay(args: argparse.Namespace) -> int:
@@ -37,7 +50,6 @@ def _cmd_replay(args: argparse.Namespace) -> int:
     clean_n = sum(1 for r in rows if not r["artifact_flag"])
     print(f"Clean epochs: {clean_n}/{len(rows)} ({100.0 * clean_n / max(1, len(rows)):.1f}%) | Final baseline beta_0={rows[-1]['beta_baseline']:.3f}")
 
-    # Evaluate NREM depth correlation if ground-truth stages W(0)..N3(3) exist
     nrem = [r for r in rows if 0 <= r["true_stage_id"] <= 3 and np.isfinite(r["delta_beta_smooth"])]
     if len(nrem) >= 20:
         y_nrem = np.array([r["true_stage_id"] for r in nrem])
@@ -77,24 +89,52 @@ def _cmd_demo(args: argparse.Namespace) -> int:
 
 
 def _cmd_serve(args: argparse.Namespace) -> int:
-    tracker = CausalBaselineTracker(wake_quantile=args.wake_quantile, warmup_windows=5)
-    if args.source == "synthetic":
-        src = SyntheticDriftSource(sfreq=200.0, n_windows=10000, step_sleep_sec=args.step_sleep)
-        est = FastAperiodicEstimator(sfreq=200.0, welch_sec=4.0)
-        serve_live_monitor(src.stream(), est, tracker, source_label="Synthetic Drift Simulator (200 Hz)", port=args.port)
-    elif args.source == "replay":
-        if not args.npz:
-            raise ValueError("--npz is required when --source replay")
-        src = SleepEDFReplaySource(args.npz, sfreq=args.sfreq, step_sleep_sec=args.step_sleep, loop=True)
-        est = FastAperiodicEstimator(sfreq=args.sfreq, welch_sec=4.0)
-        serve_live_monitor(src.stream(), est, tracker, source_label=f"Sleep-EDF Replay (Subject {src.subject_id})", port=args.port)
-    elif args.source == "brainflow":
+    if args.source == "brainflow":
+        tracker = CausalBaselineTracker(wake_quantile=args.wake_quantile, warmup_windows=5)
         with BrainFlowSource(
-            board=args.board, serial_port=args.serial_port, mac_address=args.mac_address,
-            window_sec=args.window_sec, step_sec=args.step_sleep,
+            board=args.board,
+            serial_port=args.serial_port,
+            mac_address=args.mac_address,
+            window_sec=args.window_sec,
+            step_sec=args.step_sleep,
         ) as src:
             est = FastAperiodicEstimator(sfreq=src.sfreq, welch_sec=min(4.0, args.window_sec))
-            serve_live_monitor(src.stream(), est, tracker, source_label=f"BrainFlow ({args.board}, {src.sfreq:.0f} Hz)", port=args.port)
+            serve_live_monitor(
+                src.stream(),
+                est,
+                tracker,
+                source_label=f"BrainFlow ({args.board}, {src.sfreq:.0f} Hz)",
+                host=args.host,
+                port=args.port,
+            )
+        return 0
+
+    npz_path: Path | None = Path(args.npz) if args.npz else _auto_detect_demo_npz()
+    if args.source == "replay" and npz_path is None:
+        raise ValueError("--npz is required when --source replay (no default demo .npz detected).")
+
+    replay_src = SleepEDFReplaySource(npz_path, sfreq=args.sfreq, epoch_sec=30.0) if npz_path is not None else None
+    initial_mode = "sandbox" if args.source == "synthetic" else ("replay" if replay_src is not None else "sandbox")
+    wb = InteractiveWorkbench(
+        replay_source=replay_src,
+        initial_mode=initial_mode,
+        wake_quantile=args.wake_quantile,
+        step_sleep_sec=args.step_sleep,
+    )
+    serve_interactive_workbench(wb, host=args.host, port=args.port)
+    return 0
+
+
+def _cmd_export_demo(args: argparse.Namespace) -> int:
+    npz_path = Path(args.npz) if args.npz else _auto_detect_demo_npz()
+    out_p = export_standalone_demo(
+        out_html=args.out,
+        npz_path=npz_path,
+        sfreq=args.sfreq,
+        epoch_sec=args.epoch_sec,
+    )
+    size_kb = out_p.stat().st_size / 1024.0
+    print(f"Exported zero-install interactive demo to {out_p} ({size_kb:.1f} KB, replay={'included' if npz_path else 'sandbox-only'}).")
     return 0
 
 
@@ -118,18 +158,26 @@ def main(argv: list[str] | None = None) -> int:
     p_demo.add_argument("--wake-quantile", type=float, default=0.15)
     p_demo.set_defaults(func=_cmd_demo)
 
-    p_srv = sub.add_parser("serve", help="Launch live browser dashboard on http://127.0.0.1:8787/.")
-    p_srv.add_argument("--source", choices=["synthetic", "replay", "brainflow"], default="synthetic")
-    p_srv.add_argument("--npz", default="", help="Required if --source replay")
+    p_srv = sub.add_parser("serve", help="Launch interactive browser workbench on http://127.0.0.1:8787/.")
+    p_srv.add_argument("--source", choices=["interactive", "replay", "synthetic", "brainflow"], default="interactive")
+    p_srv.add_argument("--npz", default="", help="Optional Sleep-EDF .npz path (auto-detected if present)")
     p_srv.add_argument("--sfreq", type=float, default=100.0)
     p_srv.add_argument("--board", default="synthetic", help="BrainFlow board name or ID (e.g., muse_2, cyton, synthetic)")
     p_srv.add_argument("--serial-port", default="")
     p_srv.add_argument("--mac-address", default="")
     p_srv.add_argument("--window-sec", type=float, default=4.0)
-    p_srv.add_argument("--step-sleep", type=float, default=0.5)
+    p_srv.add_argument("--step-sleep", type=float, default=0.25)
     p_srv.add_argument("--wake-quantile", type=float, default=0.15)
+    p_srv.add_argument("--host", default="127.0.0.1")
     p_srv.add_argument("--port", type=int, default=8787)
     p_srv.set_defaults(func=_cmd_serve)
+
+    p_exp = sub.add_parser("export-demo", help="Build a single-file zero-install HTML demo (GitHub Pages ready).")
+    p_exp.add_argument("--npz", default="", help="Optional Sleep-EDF .npz path to embed (auto-detected if present)")
+    p_exp.add_argument("--out", default="docs/index.html", help="Output standalone HTML path")
+    p_exp.add_argument("--sfreq", type=float, default=100.0)
+    p_exp.add_argument("--epoch-sec", type=float, default=30.0)
+    p_exp.set_defaults(func=_cmd_export_demo)
 
     args = parser.parse_args(argv)
     return int(args.func(args))

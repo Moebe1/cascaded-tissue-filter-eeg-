@@ -1,20 +1,21 @@
 # `aperiodic-monitor`
 
-A lightweight, `pip`-installable Python library and live browser monitor for **real-time, strictly causal EEG aperiodic slope ($\Delta\beta$) and sub-band gradient tracking**, compatible with any **BrainFlow** consumer headband (Muse 2 / Muse S, OpenBCI Cyton / Ganglion, Neurosity Crown).
+A lightweight, `pip`-installable Python library and interactive browser workbench for **real-time, strictly causal EEG aperiodic slope ($\Delta\beta$) and sub-band gradient tracking**, compatible with any **BrainFlow** consumer headband (Muse 2 / Muse S, OpenBCI Cyton / Ganglion, Neurosity Crown).
 
 > **Disclaimer:** Research and prototyping tool only — not a medical or clinical diagnostic device.
 
-## Why This Exists
+## Interactive Demo Capabilities
 
-- **Sub-millisecond estimation (`< 1 ms / window`):** Uses a peak-excluded log–log Welch estimator (`1.5–45 Hz`, excluding the `7–16 Hz` alpha/spindle band) requiring only `numpy` and `scipy` — no heavy neural networks or slow iterative curve fitting on the live path.
-- **Strictly causal waking baseline (`CausalBaselineTracker`):** Self-calibrates each user's waking baseline $\beta_0$ using a rolling artifact-gated lower quantile (`q = 0.15`) of clean past windows (zero future lookahead, immune to noisy recording starts).
-- **Sub-band gradient ($\beta_{20–45} - \beta_{1.5–8}$):** Tracks high-vs-low spectral curvature alongside $\Delta\beta$ to help distinguish EMG-heavy wakefulness, slow-wave sleep, and REM-like desynchronization.
-- **Zero-hardware simulation & replay:** Includes both a synthetic drowsiness simulator and a Sleep-EDF `.npz` replay backend alongside `BrainFlowSource`.
+- **Zero-install browser demo (`docs/index.html`):** Open directly in any browser (or enable GitHub Pages on `/docs`) with **no backend or installation required** — embeds a pure-JavaScript radix-2 Welch DSP engine + a real 972-epoch Sleep-EDF night (`Subject 25`, 8.1 hours).
+- **Real Sleep-EDF Whole-Night Replay:** Live playback (`1×` to `60×`), click-to-scrub causal timeline, stage jump buttons (`W`, `N1`, `N2`, `N3`, `REM`), ground-truth AASM hypnogram overlay, and live running NREM Spearman $\rho$ (`+0.795`).
+- **Interactive Neurophysics Sandbox:** Real-time sliders for aperiodic slope $\beta$, `7–16 Hz` alpha/spindle burst amplitude, tissue low-pass knee $f_c$, high-frequency EMG noise, and `850 µV` spike artifact injection — alongside a live **7–16 Hz peak-exclusion toggle** so anyone can watch naive log–log OLS tilt under oscillatory peaks.
+- **Custom CSV EEG Upload:** Drop any local single- or multi-column CSV EEG recording directly into the browser (runs 100% client-side) to inspect its live waveform, log–log PSD, and causal $\Delta\beta$ trajectory, and export an annotated CSV.
+- **Sub-millisecond core (`< 0.5 ms / window`):** Pure `numpy` + `scipy` core with strictly causal rolling waking-quantile calibration (`q = 0.15`, zero future lookahead) and automatic artifact gating.
 
 ## Installation
 
 ```bash
-# Core library + CLI + live HTML dashboard (NumPy + SciPy only)
+# Core library + CLI + interactive HTML workbench (NumPy + SciPy only)
 pip install -e ./aperiodic_monitor
 
 # With BrainFlow consumer headband support (Muse, OpenBCI, Crown)
@@ -23,26 +24,30 @@ pip install -e "./aperiodic_monitor[brainflow]"
 
 ## Quick Start
 
-### 1. Terminal synthetic drowsiness sweep (no hardware required)
+### 1. Launch the interactive browser workbench (`http://127.0.0.1:8787/`)
 ```bash
-aperiodic-monitor demo --windows 60 --print-every 10
-```
+# Interactive mode (auto-loads Sleep-EDF Subject 25 replay if present + Neurophysics Sandbox + CSV upload)
+aperiodic-monitor serve --port 8787
 
-### 2. Replay a real Sleep-EDF night causally
-```bash
-aperiodic-monitor replay --npz sprint_outputs/demo_night_eeg_d8820cb5.npz
-```
-
-### 3. Live real-time browser dashboard (`http://127.0.0.1:8787/`)
-```bash
-# Synthetic live stream
-aperiodic-monitor serve --source synthetic --port 8787
-
-# Real Sleep-EDF night replay
-aperiodic-monitor serve --source replay --npz sprint_outputs/demo_night_eeg_d8820cb5.npz --step-sleep 0.25
+# Explicit Sleep-EDF replay night
+aperiodic-monitor serve --source replay --npz sprint_outputs/demo_night_eeg_d8820cb5.npz --port 8787
 
 # Live BrainFlow headband (e.g., Muse 2 or OpenBCI Cyton)
 aperiodic-monitor serve --source brainflow --board muse_2 --mac-address XX:XX:XX:XX:XX:XX
+```
+
+### 2. Export a shareable zero-install standalone HTML demo (GitHub Pages ready)
+```bash
+aperiodic-monitor export-demo --npz sprint_outputs/demo_night_eeg_d8820cb5.npz --out docs/index.html
+```
+
+### 3. Terminal replay & synthetic sweep
+```bash
+# Causal replay benchmark on real 972-epoch Sleep-EDF night (~0.27 ms/epoch)
+aperiodic-monitor replay --npz sprint_outputs/demo_night_eeg_d8820cb5.npz
+
+# Zero-hardware synthetic drowsiness sweep
+aperiodic-monitor demo --windows 60 --print-every 10
 ```
 
 ### 4. Python API
@@ -51,7 +56,7 @@ from aperiodic_monitor import BrainFlowSource, CausalBaselineTracker, FastAperio
 
 tracker = CausalBaselineTracker(wake_quantile=0.15, warmup_windows=5)
 with BrainFlowSource(board="synthetic", window_sec=4.0, step_sec=1.0, max_windows=30) as src:
-    estimator = FastAperiodicEstimator(sfreq=src.sfreq, welch_sec=4.0)
+    estimator = FastAperiodicEstimator(sfreq=src.sfreq, welch_sec=min(4.0, src.window_sec))
     for chunk in src.stream():
         snap = tracker.update(estimator.estimate(chunk.data_uv, timestamp=chunk.timestamp))
         print(f"t={snap.timestamp:5.1f}s | beta={snap.beta:.2f} | Δbeta={snap.delta_beta_smooth:+.2f} | {snap.state_label}")

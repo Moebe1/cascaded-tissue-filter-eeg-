@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
+import time
 import numpy as np
 from scipy.signal import welch
 
@@ -76,7 +77,116 @@ class FastAperiodicEstimator:
         r2 = 1.0 - ss_res / ss_tot if ss_tot > 1e-18 else 0.0
         return -slope, intercept, float(np.clip(r2, 0.0, 1.0))
 
-    def estimate(self, eeg_window: np.ndarray, timestamp: float = 0.0) -> SpectralEstimate:
+    def _fit_from_psd(
+        self,
+        freqs: np.ndarray,
+        psd: np.ndarray,
+        ptp: float,
+        timestamp: float,
+        exclude_peaks: bool = True,
+    ) -> tuple[SpectralEstimate, dict]:
+        ex_lo, ex_hi = self.exclude_band
+        if exclude_peaks:
+            broad_mask = (freqs >= self.fmin) & (freqs <= self.fmax) & ((freqs < ex_lo) | (freqs > ex_hi))
+        else:
+            broad_mask = (freqs >= self.fmin) & (freqs <= self.fmax)
+        beta, offset, r2 = self._ols_slope_intercept_r2(freqs[broad_mask], psd[broad_mask])
+
+        lo_mask = (freqs >= self.low_subband[0]) & (freqs <= self.low_subband[1])
+        hi_mask = (freqs >= self.high_subband[0]) & (freqs <= self.high_subband[1])
+        beta_lo, intercept_lo, _ = self._ols_slope_intercept_r2(freqs[lo_mask], psd[lo_mask])
+        beta_hi, intercept_hi, _ = self._ols_slope_intercept_r2(freqs[hi_mask], psd[hi_mask])
+        subband_grad = float(beta_hi - beta_lo) if np.isfinite(beta_hi) and np.isfinite(beta_lo) else float("nan")
+
+        tot_mask = (freqs >= self.fmin) & (freqs <= self.fmax)
+        emg_mask = (freqs >= 30.0) & (freqs <= self.fmax)
+        tot_pow = float(np.sum(psd[tot_mask])) + 1e-20
+        emg_ratio = float(np.sum(psd[emg_mask]) / tot_pow)
+
+        artifact = (
+            (not np.isfinite(beta))
+            or (not np.isfinite(r2))
+            or (r2 < self.min_r2)
+            or (ptp > self.max_ptp_uv)
+            or (ptp < 1e-3)
+        )
+        est = SpectralEstimate(
+            timestamp=float(timestamp),
+            beta=float(beta),
+            offset=float(offset),
+            subband_gradient=subband_grad,
+            r2=float(r2),
+            emg_ratio=emg_ratio,
+            peak_to_peak_uv=float(ptp),
+            artifact_flag=bool(artifact),
+        )
+        vis_mask = (freqs >= 1.0) & (freqs <= min(46.0, self.sfreq * 0.49))
+        details = {
+            "freqs": [round(float(f), 3) for f in freqs[vis_mask]],
+            "log_psd": [round(float(v), 4) for v in np.log10(np.maximum(psd[vis_mask], 1e-20))],
+            "broad_fit": [round(float(beta), 4), round(float(offset), 4)],
+            "low_fit": [
+                round(float(beta_lo), 4) if np.isfinite(beta_lo) else None,
+                round(float(intercept_lo), 4) if np.isfinite(intercept_lo) else None,
+            ],
+            "high_fit": [
+                round(float(beta_hi), 4) if np.isfinite(beta_hi) else None,
+                round(float(intercept_hi), 4) if np.isfinite(intercept_hi) else None,
+            ],
+            "exclude_band": [ex_lo, ex_hi],
+            "exclude_peaks": bool(exclude_peaks),
+        }
+        return est, details
+
+    def estimate_with_details(
+        self,
+        eeg_window: np.ndarray,
+        timestamp: float = 0.0,
+        exclude_peaks: bool = True,
+        waveform_sec: float = 2.5,
+        waveform_max_pts: int = 220,
+    ) -> tuple[SpectralEstimate, dict]:
+        """
+        Estimate broadband aperiodic parameters AND return live visualization
+        diagnostics (Welch log-PSD, regression lines, waveform snippet, latency).
+        """
+        t0 = time.perf_counter()
+        arr = np.asarray(eeg_window, dtype=np.float64)
+        if arr.ndim == 1:
+            arr = arr[None, :]
+        if arr.ndim != 2:
+            raise ValueError(f"Expected 1D or 2D EEG window (C, T), got shape {arr.shape}")
+
+        arr = arr - np.mean(arr, axis=-1, keepdims=True)
+        n_samples = arr.shape[-1]
+        if n_samples < 32:
+            raise ValueError(f"Window too short ({n_samples} samples) for spectral estimation.")
+
+        ptp = float(np.median(np.ptp(arr, axis=-1)))
+        nperseg = min(int(round(self.welch_sec * self.sfreq)), n_samples)
+        nperseg = max(32, nperseg)
+        freqs, psd_ch = welch(arr, fs=self.sfreq, nperseg=nperseg, noverlap=nperseg // 2, axis=-1)
+        psd = np.median(psd_ch, axis=0)
+
+        est, details = self._fit_from_psd(freqs, psd, ptp=ptp, timestamp=timestamp, exclude_peaks=exclude_peaks)
+        latency_ms = (time.perf_counter() - t0) * 1000.0
+
+        # Downsample last waveform_sec of channel 0 for crisp real-time oscilloscope rendering
+        snip_n = min(n_samples, max(32, int(round(waveform_sec * self.sfreq))))
+        seg = arr[0, -snip_n:]
+        stride = max(1, int(np.ceil(len(seg) / max(32, waveform_max_pts))))
+        wave = seg[::stride]
+        details["waveform"] = [round(float(v), 2) for v in wave]
+        details["waveform_sec"] = round(float(len(seg) / self.sfreq), 3)
+        details["latency_ms"] = round(float(latency_ms), 3)
+        return est, details
+
+    def estimate(
+        self,
+        eeg_window: np.ndarray,
+        timestamp: float = 0.0,
+        exclude_peaks: bool = True,
+    ) -> SpectralEstimate:
         """
         Estimate broadband aperiodic parameters from a 1D (T,) or 2D (C, T) EEG window.
         """
@@ -86,7 +196,6 @@ class FastAperiodicEstimator:
         if arr.ndim != 2:
             raise ValueError(f"Expected 1D or 2D EEG window (C, T), got shape {arr.shape}")
 
-        # Remove per-channel DC offset before Welch PSD
         arr = arr - np.mean(arr, axis=-1, keepdims=True)
         n_samples = arr.shape[-1]
         if n_samples < 32:
@@ -99,7 +208,10 @@ class FastAperiodicEstimator:
         psd = np.median(psd_ch, axis=0)
 
         ex_lo, ex_hi = self.exclude_band
-        broad_mask = (freqs >= self.fmin) & (freqs <= self.fmax) & ((freqs < ex_lo) | (freqs > ex_hi))
+        if exclude_peaks:
+            broad_mask = (freqs >= self.fmin) & (freqs <= self.fmax) & ((freqs < ex_lo) | (freqs > ex_hi))
+        else:
+            broad_mask = (freqs >= self.fmin) & (freqs <= self.fmax)
         beta, offset, r2 = self._ols_slope_intercept_r2(freqs[broad_mask], psd[broad_mask])
 
         lo_mask = (freqs >= self.low_subband[0]) & (freqs <= self.low_subband[1])
@@ -108,7 +220,6 @@ class FastAperiodicEstimator:
         beta_hi, _, _ = self._ols_slope_intercept_r2(freqs[hi_mask], psd[hi_mask])
         subband_grad = float(beta_hi - beta_lo) if np.isfinite(beta_hi) and np.isfinite(beta_lo) else float("nan")
 
-        # High-frequency EMG power ratio (30-45 Hz / 1.5-45 Hz)
         tot_mask = (freqs >= self.fmin) & (freqs <= self.fmax)
         emg_mask = (freqs >= 30.0) & (freqs <= self.fmax)
         tot_pow = float(np.sum(psd[tot_mask])) + 1e-20

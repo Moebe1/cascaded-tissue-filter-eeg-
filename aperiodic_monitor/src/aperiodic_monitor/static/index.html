@@ -3,194 +3,2154 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Aperiodic Monitor — Real-Time Causal Δβ Dashboard</title>
+  <title>Aperiodic Monitor — Interactive Causal EEG Δβ Workbench</title>
   <style>
     :root {
       color-scheme: dark;
-      --bg: #0b1120;
-      --surface: #111827;
-      --surface-alt: #1e293b;
+      --bg: #070d19;
+      --surface: #0f172a;
+      --surface-alt: #162036;
+      --surface-hover: #1e293b;
       --border: #334155;
+      --border-strong: #475569;
       --text: #f1f5f9;
       --muted: #94a3b8;
-      --blue: #38bdf8;
+      --accent: #38bdf8;
       --green: #10b981;
       --amber: #f59e0b;
-      --red: #ef4444;
+      --violet: #a78bfa;
+      --red: #f87171;
       --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      --radius: 12px;
     }
+
     * { box-sizing: border-box; }
+
     body {
       margin: 0;
       font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
       background: var(--bg);
       color: var(--text);
-      padding-block: 1.25rem;
-      padding-inline: 1.25rem;
+      accent-color: var(--accent);
+      line-height: 1.45;
+      padding-block: 1rem 2rem;
+      padding-inline: 1rem;
     }
+
     main {
-      max-inline-size: 1120px;
+      max-inline-size: 1240px;
       margin-inline: auto;
       display: grid;
-      gap: 1rem;
+      gap: 0.9rem;
     }
+
     .card {
       background: var(--surface);
       border: 1px solid var(--border);
-      border-radius: 12px;
-      padding-block: 1rem;
-      padding-inline: 1.25rem;
+      border-radius: var(--radius);
+      padding-block: 0.9rem;
+      padding-inline: 1.1rem;
     }
-    header {
+
+    .top-bar {
       display: flex;
       flex-wrap: wrap;
       justify-content: space-between;
       align-items: center;
       gap: 0.75rem;
     }
-    h1 { margin: 0; font-size: 1.2rem; }
-    .sub { color: var(--muted); font-size: 0.85rem; margin-block-start: 0.2rem; }
+
+    h1 {
+      margin: 0;
+      font-size: 1.18rem;
+      letter-spacing: -0.01em;
+    }
+
+    h2 {
+      margin: 0 0 0.55rem 0;
+      font-size: 0.92rem;
+      font-weight: 700;
+      color: var(--text);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.5rem;
+    }
+
+    .sub {
+      color: var(--muted);
+      font-size: 0.82rem;
+      margin-block-start: 0.15rem;
+    }
+
+    .badge-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.45rem;
+    }
+
     .pill {
       display: inline-flex;
       align-items: center;
       gap: 0.35rem;
-      padding-block: 0.3rem;
-      padding-inline: 0.7rem;
+      padding-block: 0.28rem;
+      padding-inline: 0.68rem;
       border-radius: 999px;
-      font-size: 0.82rem;
+      font-size: 0.78rem;
       font-weight: 700;
       background: var(--surface-alt);
-      border: 1px solid var(--border);
+      border: 1px solid var(--border-strong);
+      color: var(--text);
+      white-space: nowrap;
     }
-    .metrics-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+
+    .pill-state-wake { border-color: var(--accent); color: var(--accent); }
+    .pill-state-n1 { border-color: var(--amber); color: var(--amber); }
+    .pill-state-n2 { border-color: var(--green); color: var(--green); }
+    .pill-state-n3 { border-color: var(--violet); color: var(--violet); }
+    .pill-state-rem { border-color: #2dd4bf; color: #2dd4bf; }
+    .pill-state-art { border-color: var(--red); color: var(--red); }
+
+    /* Mode tablist (modern-web-guidance tabs pattern) */
+    .mode-bar {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
       gap: 0.75rem;
+      border-block-start: 1px solid var(--border);
+      margin-block-start: 0.75rem;
+      padding-block-start: 0.65rem;
     }
-    .kpi {
+
+    .tablist {
+      display: flex;
+      gap: 0.25rem;
+      overflow-x: auto;
+      scrollbar-width: none;
+    }
+
+    .tablist button[role="tab"] {
+      position: relative;
+      flex: none;
+      appearance: none;
+      background: transparent;
+      border: 1px solid transparent;
+      border-radius: 8px 8px 0 0;
+      color: var(--muted);
+      font: inherit;
+      font-size: 0.85rem;
+      font-weight: 600;
+      padding-block: 0.45rem;
+      padding-inline: 0.85rem;
+      min-block-size: 36px;
+      cursor: pointer;
+    }
+
+    .tablist button[role="tab"][aria-selected="true"] {
+      color: var(--accent);
+      background: rgba(56, 189, 248, 0.08);
+    }
+
+    .tablist button[role="tab"][aria-selected="true"]::after {
+      content: "";
+      position: absolute;
+      inset: auto 0 0;
+      border-block-end: 3px solid var(--accent);
+    }
+
+    /* Toolbar (modern-web-guidance toolbar pattern) */
+    [role="toolbar"] {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.4rem;
+    }
+
+    [role="toolbar"] [role="group"] {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.3rem;
+    }
+
+    [role="toolbar"] [role="separator"] {
+      inline-size: 1px;
+      block-size: 1.4rem;
+      border-inline-start: 1px solid var(--border);
+      margin-inline: 0.2rem;
+    }
+
+    button.btn {
+      appearance: none;
+      background: var(--surface-alt);
+      color: var(--text);
+      border: 1px solid var(--border-strong);
+      border-radius: 8px;
+      font: inherit;
+      font-size: 0.8rem;
+      font-weight: 600;
+      padding-block: 0.36rem;
+      padding-inline: 0.72rem;
+      min-inline-size: 32px;
+      min-block-size: 32px;
+      cursor: pointer;
+    }
+
+    button.btn[aria-pressed="true"] {
+      background: rgba(56, 189, 248, 0.2);
+      border-color: var(--accent);
+      color: var(--accent);
+      outline: 1px solid rgba(56, 189, 248, 0.45);
+    }
+
+    button.btn-danger[aria-pressed="true"],
+    button.btn-danger:active {
+      background: rgba(248, 113, 113, 0.2);
+      border-color: var(--red);
+      color: var(--red);
+    }
+
+    button.btn-primary {
+      background: rgba(16, 185, 129, 0.18);
+      border-color: var(--green);
+      color: #6ee7b7;
+    }
+
+    @media (hover: hover) {
+      button.btn:hover,
+      .tablist button[role="tab"]:hover {
+        background: var(--surface-hover);
+      }
+      .exp-card:hover {
+        border-color: var(--accent);
+        background: var(--surface-hover);
+      }
+    }
+
+    @media (pointer: coarse) {
+      button.btn,
+      .tablist button[role="tab"] {
+        min-block-size: 44px;
+        min-inline-size: 44px;
+      }
+    }
+
+    button:focus-visible,
+    input:focus-visible,
+    select:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 3px;
+    }
+
+    /* Guided Experiment Cards */
+    .experiments-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 0.6rem;
+    }
+
+    .exp-card {
+      text-align: start;
+      appearance: none;
       background: var(--surface-alt);
       border: 1px solid var(--border);
       border-radius: 10px;
-      padding-block: 0.75rem;
-      padding-inline: 0.9rem;
+      padding: 0.65rem 0.8rem;
+      color: var(--text);
+      font: inherit;
+      cursor: pointer;
+      display: grid;
+      gap: 0.2rem;
     }
-    .kpi-label { font-size: 0.75rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; }
-    .kpi-val { font-family: var(--mono); font-size: 1.45rem; font-weight: 700; margin-block-start: 0.2rem; }
+
+    .exp-title {
+      font-size: 0.83rem;
+      font-weight: 700;
+      color: var(--accent);
+    }
+
+    .exp-desc {
+      font-size: 0.76rem;
+      color: var(--muted);
+    }
+
+    /* KPI Row */
+    .metrics-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+      gap: 0.65rem;
+    }
+
+    .kpi {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 0.7rem 0.9rem;
+    }
+
+    .kpi-label {
+      font-size: 0.72rem;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    .kpi-val {
+      font-family: var(--mono);
+      font-size: 1.42rem;
+      font-weight: 700;
+      margin-block-start: 0.15rem;
+    }
+
+    .kpi-sub {
+      font-size: 0.74rem;
+      color: var(--muted);
+      margin-block-start: 0.12rem;
+    }
+
+    /* Charts Layout */
+    .charts-two-col {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(340px, 1fr));
+      gap: 0.9rem;
+    }
+
     canvas {
       inline-size: 100%;
-      block-size: 240px;
       display: block;
-      background: #070d19;
+      background: #050a14;
       border: 1px solid var(--border);
       border-radius: 8px;
     }
+
+    #wave-canvas,
+    #psd-canvas {
+      block-size: 215px;
+    }
+
+    #traj-canvas {
+      block-size: 245px;
+      cursor: crosshair;
+    }
+
     .legend {
       display: flex;
       flex-wrap: wrap;
-      gap: 1rem;
-      font-size: 0.82rem;
+      gap: 0.9rem;
+      font-size: 0.78rem;
       color: var(--muted);
-      margin-block-end: 0.5rem;
+      margin-block-end: 0.45rem;
     }
-    .dot { inline-size: 10px; block-size: 10px; border-radius: 50%; display: inline-block; margin-inline-end: 0.35rem; }
-    .disclaimer { font-size: 0.78rem; color: var(--muted); }
+
+    .dot {
+      inline-size: 9px;
+      block-size: 9px;
+      border-radius: 50%;
+      display: inline-block;
+      margin-inline-end: 0.32rem;
+      vertical-align: middle;
+    }
+
+    /* Controls Workbench Grid */
+    .controls-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(290px, 1fr));
+      gap: 0.9rem;
+    }
+
+    .control-box {
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 0.8rem 0.95rem;
+      display: grid;
+      gap: 0.65rem;
+      align-content: start;
+    }
+
+    .control-box h3 {
+      margin: 0;
+      font-size: 0.85rem;
+      color: var(--text);
+      letter-spacing: 0.01em;
+    }
+
+    .slider-row {
+      display: grid;
+      gap: 0.15rem;
+    }
+
+    .slider-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      font-size: 0.8rem;
+      color: var(--muted);
+    }
+
+    .slider-val {
+      font-family: var(--mono);
+      color: var(--text);
+      font-weight: 700;
+      font-size: 0.82rem;
+    }
+
+    /* Native range slider styling (modern-web-guidance slider guide) */
+    input[type="range"] {
+      --slider-track-size: 0.42rem;
+      --slider-thumb-size: 1.05rem;
+      --slider-track-radius: 999px;
+      --slider-thumb-radius: 50%;
+      --slider-track-color: #334155;
+      --slider-fill-color: #38bdf8;
+      --slider-thumb-color: #e0f2fe;
+      --slider-direction: to right;
+      --attr-min: 0;
+      --attr-max: 100;
+      --control-value: 50;
+      --slider-progress: calc(
+        (var(--control-value) - var(--attr-min)) /
+        max(0.0001, (var(--attr-max) - var(--attr-min))) * 100%
+      );
+
+      appearance: none;
+      inline-size: 100%;
+      block-size: 2rem;
+      margin: 0;
+      padding: 0;
+      border: 0;
+      background: transparent;
+      cursor: pointer;
+    }
+
+    input[type="range"]::-webkit-slider-runnable-track {
+      block-size: var(--slider-track-size);
+      border: 0;
+      border-radius: var(--slider-track-radius);
+      background: linear-gradient(
+        var(--slider-direction),
+        var(--slider-fill-color) var(--slider-progress),
+        var(--slider-track-color) var(--slider-progress)
+      );
+    }
+
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      inline-size: var(--slider-thumb-size);
+      block-size: var(--slider-thumb-size);
+      margin-block-start: calc((var(--slider-track-size) - var(--slider-thumb-size)) / 2);
+      border: 2px solid var(--slider-fill-color);
+      border-radius: var(--slider-thumb-radius);
+      background: var(--slider-thumb-color);
+    }
+
+    input[type="range"]::-moz-range-track {
+      block-size: var(--slider-track-size);
+      border: 0;
+      border-radius: var(--slider-track-radius);
+      background: var(--slider-track-color);
+    }
+
+    input[type="range"]::-moz-range-progress {
+      block-size: var(--slider-track-size);
+      border-radius: var(--slider-track-radius);
+      background: var(--slider-fill-color);
+    }
+
+    input[type="range"]::-moz-range-thumb {
+      inline-size: var(--slider-thumb-size);
+      block-size: var(--slider-thumb-size);
+      border: 2px solid var(--slider-fill-color);
+      border-radius: var(--slider-thumb-radius);
+      background: var(--slider-thumb-color);
+    }
+
+    .preset-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.4rem;
+    }
+
+    .toggle-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.6rem;
+      font-size: 0.82rem;
+    }
+
+    .toggle-row label {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+      cursor: pointer;
+    }
+
+    .upload-box {
+      border: 1px dashed var(--border-strong);
+      border-radius: 8px;
+      padding: 0.7rem;
+      background: rgba(15, 23, 42, 0.6);
+      display: grid;
+      gap: 0.5rem;
+    }
+
+    .upload-inline {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+      align-items: center;
+    }
+
+    input[type="number"],
+    input[type="file"] {
+      background: var(--surface);
+      color: var(--text);
+      border: 1px solid var(--border-strong);
+      border-radius: 6px;
+      padding: 0.3rem 0.5rem;
+      font: inherit;
+      font-size: 0.8rem;
+    }
+
+    .sr-live {
+      min-block-size: 1.2rem;
+      margin: 0;
+      font-size: 0.78rem;
+      color: var(--muted);
+    }
+
+    .disclaimer {
+      font-size: 0.76rem;
+      color: var(--muted);
+      margin: 0;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 0.5rem;
+    }
+
+    @media (forced-colors: active) {
+      button.btn[aria-pressed="true"],
+      .tablist button[role="tab"][aria-selected="true"] {
+        border-color: Highlight;
+        color: Highlight;
+      }
+    }
   </style>
 </head>
 <body>
   <main>
+    <!-- Header, Mode Tabs & Playback Toolbar -->
     <section class="card">
-      <header>
+      <div class="top-bar">
         <div>
-          <h1>Aperiodic Monitor — Real-Time Causal Δβ</h1>
-          <div id="source-info" class="sub">Connecting to stream...</div>
+          <h1>Aperiodic Monitor — Interactive Causal EEG Δβ Workbench</h1>
+          <div id="source-info" class="sub">Initializing causal spectral engine...</div>
         </div>
-        <div style="display:flex; gap:0.5rem; flex-wrap:wrap;">
+        <div class="badge-row">
+          <span id="engine-pill" class="pill">Engine: --</span>
           <span id="state-pill" class="pill">Calibrating</span>
-          <span id="true-pill" class="pill" hidden>True: --</span>
+          <span id="true-pill" class="pill" hidden>True Stage: --</span>
+          <span id="rho-pill" class="pill" hidden>NREM ρ: --</span>
           <span id="art-pill" class="pill">Clean</span>
         </div>
-      </header>
+      </div>
+
+      <div class="mode-bar">
+        <div id="mode-tablist" class="tablist" role="tablist" focusgroup="tablist nomemory" aria-label="Experiment mode">
+          <button type="button" role="tab" id="tab-replay" data-mode="replay" aria-selected="true" focusgroupstart>Real Sleep-EDF Night (8.1h)</button>
+          <button type="button" role="tab" id="tab-sandbox" data-mode="sandbox" aria-selected="false">Neurophysics Sandbox</button>
+          <button type="button" role="tab" id="tab-upload" data-mode="upload" aria-selected="false">Upload Your CSV EEG</button>
+        </div>
+
+        <div id="main-toolbar" role="toolbar" focusgroup="toolbar wrap" aria-label="Playback and export controls">
+          <div role="group" aria-label="Transport">
+            <button type="button" id="btn-play" class="btn" aria-pressed="true">Pause</button>
+            <button type="button" id="btn-step" class="btn" title="Advance one window">Step +1</button>
+            <button type="button" id="btn-reset" class="btn" title="Reset causal waking baseline">Reset Baseline</button>
+          </div>
+          <span role="separator" aria-orientation="vertical"></span>
+          <div role="group" aria-label="Speed">
+            <button type="button" class="btn speed-btn" data-speed="1" aria-pressed="false">1×</button>
+            <button type="button" class="btn speed-btn" data-speed="4" aria-pressed="true">4×</button>
+            <button type="button" class="btn speed-btn" data-speed="15" aria-pressed="false">15×</button>
+            <button type="button" class="btn speed-btn" data-speed="60" aria-pressed="false">60×</button>
+          </div>
+          <span role="separator" aria-orientation="vertical"></span>
+          <div role="group" aria-label="Export">
+            <button type="button" id="btn-export" class="btn btn-primary">Export CSV</button>
+          </div>
+        </div>
+      </div>
     </section>
 
-    <section class="metrics-grid">
-      <div class="kpi"><div class="kpi-label">Causal Δβ (Smoothed)</div><div id="k-db" class="kpi-val" style="color:var(--green)">--</div></div>
-      <div class="kpi"><div class="kpi-label">Instant β</div><div id="k-beta" class="kpi-val" style="color:var(--blue)">--</div></div>
-      <div class="kpi"><div class="kpi-label">Waking Baseline β₀</div><div id="k-base" class="kpi-val">--</div></div>
-      <div class="kpi"><div class="kpi-label">Sub-Band Gradient</div><div id="k-grad" class="kpi-val" style="color:var(--amber)">--</div></div>
-      <div class="kpi"><div class="kpi-label">Fit R² / EMG</div><div id="k-r2" class="kpi-val">--</div></div>
+    <!-- Guided Experiments Strip -->
+    <section class="experiments-grid" aria-label="Guided 1-click experiments">
+      <button type="button" class="exp-card" data-exp="real-sleep">
+        <span class="exp-title">1. Watch Real Human Sleep Cycles</span>
+        <span class="exp-desc">Replay 972 real 30s Sleep-EDF epochs at 15× and watch causal Δβ track NREM depth (ρ ≈ +0.79) with zero ML weights.</span>
+      </button>
+      <button type="button" class="exp-card" data-exp="alpha-trap">
+        <span class="exp-title">2. Stress-Test Peak Exclusion (10 Hz α)</span>
+        <span class="exp-desc">Inject a 35 µV alpha burst in Sandbox and toggle 7–16 Hz exclusion OFF vs ON to see naive 1/f regression break.</span>
+      </button>
+      <button type="button" class="exp-card" data-exp="tissue-knee">
+        <span class="exp-title">3. Tissue Low-Pass Sub-Band Gradient</span>
+        <span class="exp-desc">Engage a 14 Hz low-pass knee and observe positive high-minus-low curvature (β₂₀–₄₅ − β₁.₅–₈ &gt; 0) in the live PSD.</span>
+      </button>
+      <button type="button" class="exp-card" data-exp="artifact-gate">
+        <span class="exp-title">4. Jaw Clench &amp; Spike Artifact Gate</span>
+        <span class="exp-desc">Trigger EMG + 850 µV spike — watch Artifact Gating freeze the causal waking baseline β₀ instead of corrupting it.</span>
+      </button>
     </section>
 
+    <!-- KPI Cards -->
+    <section class="metrics-grid" aria-label="Live telemetry metrics">
+      <div class="kpi">
+        <div class="kpi-label">Causal Δβ (Smoothed)</div>
+        <div id="k-db" class="kpi-val" style="color:var(--green)">--</div>
+        <div id="k-db-sub" class="kpi-sub">Instant Δβ: --</div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-label">Instant Broadband β</div>
+        <div id="k-beta" class="kpi-val" style="color:var(--accent)">--</div>
+        <div id="k-beta-sub" class="kpi-sub">1.5–45 Hz peak-excluded</div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-label">Causal Waking Baseline β₀</div>
+        <div id="k-base" class="kpi-val">--</div>
+        <div id="k-base-sub" class="kpi-sub">Rolling q=0.15 (zero lookahead)</div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-label">Sub-Band Gradient</div>
+        <div id="k-grad" class="kpi-val" style="color:var(--amber)">--</div>
+        <div id="k-grad-sub" class="kpi-sub">β(20–45 Hz) − β(1.5–8 Hz)</div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-label">Fit R² · EMG · Speed</div>
+        <div id="k-r2" class="kpi-val">--</div>
+        <div id="k-lat" class="kpi-sub">Latency: -- ms/win</div>
+      </div>
+    </section>
+
+    <!-- Side-by-Side Live Waveform + Log-Log PSD -->
+    <section class="charts-two-col">
+      <div class="card">
+        <h2>
+          <span>Live EEG Waveform (Channel 0)</span>
+          <span id="wave-meta" class="sub" style="margin:0;">2.5 s window · µV</span>
+        </h2>
+        <canvas id="wave-canvas" role="img" aria-label="Live EEG waveform trace in microvolts"></canvas>
+      </div>
+      <div class="card">
+        <h2>
+          <span>Live Log–Log Power Spectral Density (1.5–45 Hz)</span>
+          <span id="psd-meta" class="sub" style="margin:0;">7–16 Hz excluded</span>
+        </h2>
+        <div class="legend" style="margin-block-end:0.35rem;">
+          <span><i class="dot" style="background:#e2e8f0"></i>Welch PSD</span>
+          <span><i class="dot" style="background:var(--accent)"></i>Broadband 1/fᵝ Fit</span>
+          <span><i class="dot" style="background:var(--green)"></i>Low (1.5–8 Hz)</span>
+          <span><i class="dot" style="background:var(--violet)"></i>High (20–45 Hz)</span>
+          <span><i class="dot" style="background:rgba(245,158,11,0.55)"></i>7–16 Hz Band</span>
+        </div>
+        <canvas id="psd-canvas" role="img" aria-label="Live log-log EEG power spectral density with 1/f slope fit"></canvas>
+      </div>
+    </section>
+
+    <!-- Full-Width Causal Trajectory & Ground-Truth Hypnogram -->
     <section class="card">
+      <h2>
+        <span id="traj-title">Causal Δβ Trajectory &amp; Ground-Truth Hypnogram (Click to Scrub)</span>
+        <span id="traj-pos" class="sub" style="margin:0;">--</span>
+      </h2>
       <div class="legend">
         <span><i class="dot" style="background:var(--green)"></i>Causal Δβ (smoothed)</span>
-        <span><i class="dot" style="background:var(--blue)"></i>Absolute β</span>
+        <span><i class="dot" style="background:var(--accent)"></i>Instant β</span>
+        <span><i class="dot" style="background:#64748b"></i>Causal Baseline β₀</span>
         <span><i class="dot" style="background:var(--amber)"></i>Sub-band Gradient</span>
+        <span id="hypno-legend"><i class="dot" style="background:var(--violet)"></i>Bottom bar: True AASM Stage (W · N1 · N2 · N3 · REM)</span>
       </div>
-      <canvas id="chart" width="1060" height="240"></canvas>
-      <p class="disclaimer" style="margin-block:0.6rem 0 0;">
-        Research tool only — not a medical or clinical diagnostic device. Strictly causal online waking-quantile baseline (zero future lookahead).
+      <canvas id="traj-canvas" role="img" aria-label="Causal Delta-beta trajectory over time with hypnogram overlay"></canvas>
+    </section>
+
+    <!-- Interactive Experiment Controls -->
+    <section class="controls-grid">
+      <!-- Mode-Specific Controls (Replay / Sandbox / CSV Upload) -->
+      <div class="control-box" id="panel-replay">
+        <h3>Real Sleep-EDF Replay Controls (Subject 25)</h3>
+        <div class="slider-row">
+          <div class="slider-head">
+            <label for="sl-epoch">Causal Scrub Epoch (recomputes 0 → t causally)</label>
+            <span id="val-epoch" class="slider-val">0 / 971</span>
+          </div>
+          <input type="range" id="sl-epoch" min="0" max="971" step="1" value="15" />
+        </div>
+        <div>
+          <div class="sub" style="margin-block-end:0.35rem;">Jump to first sustained ground-truth stage:</div>
+          <div class="preset-row">
+            <button type="button" class="btn jump-stage-btn" data-stage="W">Wake (W)</button>
+            <button type="button" class="btn jump-stage-btn" data-stage="N1">Drowsy (N1)</button>
+            <button type="button" class="btn jump-stage-btn" data-stage="N2">Light Sleep (N2)</button>
+            <button type="button" class="btn jump-stage-btn" data-stage="N3">Deep SWS (N3)</button>
+            <button type="button" class="btn jump-stage-btn" data-stage="REM">REM</button>
+          </div>
+        </div>
+        <div class="sub">
+          Every scrub replays strictly forward from epoch 0 through the causal waking-quantile tracker — zero future lookahead.
+        </div>
+      </div>
+
+      <div class="control-box" id="panel-sandbox" hidden>
+        <h3>Neurophysics Sandbox Sliders</h3>
+        <div class="preset-row">
+          <button type="button" class="btn preset-btn" data-preset="wake_alpha">Alert Wake</button>
+          <button type="button" class="btn preset-btn" data-preset="drowsy_n1">Drowsy N1</button>
+          <button type="button" class="btn preset-btn" data-preset="spindle_n2">Spindle N2</button>
+          <button type="button" class="btn preset-btn" data-preset="deep_n3">Deep N3</button>
+          <button type="button" class="btn preset-btn" data-preset="rem_like">REM-like</button>
+          <button type="button" class="btn preset-btn" data-preset="auto_cycle">Auto Cycle</button>
+          <button type="button" id="btn-spike" class="btn btn-danger">Inject 850 µV Spike</button>
+        </div>
+
+        <div class="slider-row">
+          <div class="slider-head">
+            <label for="sl-beta">True Aperiodic Slope (β)</label>
+            <span id="val-beta" class="slider-val">1.15</span>
+          </div>
+          <input type="range" id="sl-beta" min="0.50" max="3.00" step="0.05" value="1.15" />
+        </div>
+
+        <div class="slider-row">
+          <div class="slider-head">
+            <label for="sl-alpha">Oscillatory Burst Amplitude (7–16 Hz, µV)</label>
+            <span id="val-alpha" class="slider-val">12 µV @ 10.0 Hz</span>
+          </div>
+          <input type="range" id="sl-alpha" min="0" max="40" step="1" value="12" />
+        </div>
+
+        <div class="slider-row">
+          <div class="slider-head">
+            <label for="sl-cutoff">Tissue Low-Pass Knee f_c (0 = off, Hz)</label>
+            <span id="val-cutoff" class="slider-val">Off</span>
+          </div>
+          <input type="range" id="sl-cutoff" min="0" max="35" step="1" value="0" />
+        </div>
+
+        <div class="slider-row">
+          <div class="slider-head">
+            <label for="sl-emg">High-Frequency EMG Noise (25–45 Hz, µV)</label>
+            <span id="val-emg" class="slider-val">1 µV</span>
+          </div>
+          <input type="range" id="sl-emg" min="0" max="35" step="1" value="1" />
+        </div>
+      </div>
+
+      <div class="control-box" id="panel-upload" hidden>
+        <h3>Analyze Your Own CSV EEG (Runs Locally in Browser)</h3>
+        <div class="upload-box">
+          <div class="sub">
+            Upload any 1-column or multi-column numeric CSV of raw EEG (µV). Nothing is uploaded to any external server.
+          </div>
+          <input type="file" id="csv-file-input" accept=".csv,.txt" aria-label="Upload CSV EEG file" />
+          <div class="upload-inline">
+            <label for="csv-sfreq" class="sub">Sample Rate (Hz):</label>
+            <input type="number" id="csv-sfreq" value="256" min="100" max="2048" step="1" style="inline-size:80px;" />
+            <label for="csv-winsec" class="sub">Window (s):</label>
+            <input type="number" id="csv-winsec" value="4" min="2" max="30" step="1" style="inline-size:66px;" />
+            <button type="button" id="btn-sample-csv" class="btn">Load Sample Recording</button>
+          </div>
+          <div id="csv-status" class="sub">No file loaded yet.</div>
+        </div>
+      </div>
+
+      <!-- Shared Algorithm Tuning Controls -->
+      <div class="control-box">
+        <h3>Causal Estimator &amp; Tracker Parameters</h3>
+        <div class="toggle-row">
+          <label for="chk-exclude">
+            <input type="checkbox" id="chk-exclude" checked />
+            <span><strong>Exclude 7–16 Hz alpha/spindle band</strong> in broadband fit</span>
+          </label>
+        </div>
+
+        <div class="slider-row">
+          <div class="slider-head">
+            <label for="sl-quantile">Causal Waking Baseline Quantile (q)</label>
+            <span id="val-quantile" class="slider-val">0.15</span>
+          </div>
+          <input type="range" id="sl-quantile" min="0.05" max="0.40" step="0.01" value="0.15" />
+        </div>
+
+        <div class="slider-row">
+          <div class="slider-head">
+            <label for="sl-ewma">EWMA Smoothing Factor (α)</label>
+            <span id="val-ewma" class="slider-val">0.30</span>
+          </div>
+          <input type="range" id="sl-ewma" min="0.05" max="1.00" step="0.05" value="0.30" />
+        </div>
+
+        <div class="sub">
+          <strong>Why peak exclusion matters:</strong> Try switching to <em>Neurophysics Sandbox</em>, raising the 10 Hz alpha amplitude to 35 µV, and unchecking 7–16 Hz exclusion — watch the broadband fit line tilt off true β.
+        </div>
+      </div>
+    </section>
+
+    <section class="card" style="padding-block:0.65rem;">
+      <p id="live-status" role="status" class="sr-live"></p>
+      <p class="disclaimer">
+        <span>Research &amp; prototyping workbench only — not a medical or clinical diagnostic device.</span>
+        <span>Package: <code>pip install aperiodic-monitor</code> (BrainFlow Muse / OpenBCI / Crown compatible)</span>
       </p>
     </section>
   </main>
 
-  <script>
-    const canvas = document.getElementById("chart");
-    const ctx = canvas.getContext("2d");
+  <!-- Optional injected static replay dataset for zero-install GitHub Pages / file:// mode -->
+  <script id="demo-data-slot">/* __DEMO_DATA_INJECTION__ */</script>
 
-    function drawSeries(pts, color, yMin, yMax) {
-      if (pts.length < 2) return;
-      ctx.strokeStyle = color;
-      ctx.lineWidth = 2;
+  <script>
+  (() => {
+    "use strict";
+
+    // =========================================================================
+    // 1. Accessibility & Modern Slider/Toolbar Helpers
+    // =========================================================================
+    const liveStatus = document.getElementById("live-status");
+    function announce(msg) {
+      liveStatus.textContent = msg;
+    }
+
+    function syncSliderVisual(el) {
+      el.style.setProperty("--attr-min", el.min || 0);
+      el.style.setProperty("--attr-max", el.max || 100);
+      el.style.setProperty("--control-value", el.value);
+    }
+    document.querySelectorAll('input[type="range"]').forEach(sl => {
+      syncSliderVisual(sl);
+      sl.addEventListener("input", () => syncSliderVisual(sl));
+    });
+
+    // Roving tabindex fallback for toolbar & tablist when native focusgroup is unsupported
+    if (!("focusGroup" in HTMLElement.prototype)) {
+      function installRoving(container, selector) {
+        const items = () => Array.from(container.querySelectorAll(selector)).filter(el => !el.hidden);
+        const init = items();
+        init.forEach((b, i) => (b.tabIndex = i === 0 ? 0 : -1));
+        container.addEventListener("focusin", ({ target }) => {
+          const cur = items();
+          if (cur.includes(target)) cur.forEach(b => (b.tabIndex = b === target ? 0 : -1));
+        });
+        container.addEventListener("keydown", e => {
+          const cur = items();
+          const idx = cur.indexOf(document.activeElement);
+          if (idx < 0) return;
+          let next = null;
+          if (e.key === "ArrowRight") next = (idx + 1) % cur.length;
+          else if (e.key === "ArrowLeft") next = (idx - 1 + cur.length) % cur.length;
+          else if (e.key === "Home") next = 0;
+          else if (e.key === "End") next = cur.length - 1;
+          if (next !== null) {
+            e.preventDefault();
+            cur[next].focus();
+          }
+        });
+      }
+      installRoving(document.getElementById("main-toolbar"), "button");
+      installRoving(document.getElementById("mode-tablist"), '[role="tab"]');
+    }
+
+    // =========================================================================
+    // 2. Pure-JS Causal DSP Engine (powers standalone zero-install & CSV Upload)
+    // =========================================================================
+    const STAGE_NAMES = ["W", "N1", "N2", "N3", "REM"];
+    const STAGE_COLORS = ["#38bdf8", "#f59e0b", "#10b981", "#a78bfa", "#2dd4bf"];
+
+    function fftRadix2(re, im) {
+      const n = re.length;
+      for (let i = 1, j = 0; i < n; i++) {
+        let bit = n >> 1;
+        for (; j & bit; bit >>= 1) j ^= bit;
+        j ^= bit;
+        if (i < j) {
+          let t = re[i]; re[i] = re[j]; re[j] = t;
+          t = im[i]; im[i] = im[j]; im[j] = t;
+        }
+      }
+      for (let len = 2; len <= n; len <<= 1) {
+        const ang = (-2 * Math.PI) / len;
+        const wRe = Math.cos(ang), wIm = Math.sin(ang);
+        for (let i = 0; i < n; i += len) {
+          let curRe = 1, curIm = 0;
+          const half = len >> 1;
+          for (let j = 0; j < half; j++) {
+            const uRe = re[i + j], uIm = im[i + j];
+            const vRe = re[i + j + half] * curRe - im[i + j + half] * curIm;
+            const vIm = re[i + j + half] * curIm + im[i + j + half] * curRe;
+            re[i + j] = uRe + vRe;
+            im[i + j] = uIm + vIm;
+            re[i + j + half] = uRe - vRe;
+            im[i + j + half] = uIm - vIm;
+            const nRe = curRe * wRe - curIm * wIm;
+            curIm = curRe * wIm + curIm * wRe;
+            curRe = nRe;
+          }
+        }
+      }
+    }
+
+    function welchPSD(signal, sfreq, nperseg) {
+      // Choose largest power of 2 <= min(nperseg, signal.length)
+      let nfft = 64;
+      const cap = Math.min(nperseg, signal.length);
+      while ((nfft << 1) <= cap) nfft <<= 1;
+      const step = Math.max(1, nfft >> 1);
+      const half = (nfft >> 1) + 1;
+      const hann = new Float64Array(nfft);
+      let winPow = 0;
+      for (let i = 0; i < nfft; i++) {
+        const w = 0.5 * (1 - Math.cos((2 * Math.PI * i) / (nfft - 1)));
+        hann[i] = w;
+        winPow += w * w;
+      }
+      const psd = new Float64Array(half);
+      const re = new Float64Array(nfft);
+      const im = new Float64Array(nfft);
+      let segs = 0;
+      for (let start = 0; start + nfft <= signal.length; start += step) {
+        let mean = 0;
+        for (let i = 0; i < nfft; i++) mean += signal[start + i];
+        mean /= nfft;
+        for (let i = 0; i < nfft; i++) {
+          re[i] = (signal[start + i] - mean) * hann[i];
+          im[i] = 0;
+        }
+        fftRadix2(re, im);
+        const scale = 1.0 / (sfreq * winPow);
+        for (let k = 0; k < half; k++) {
+          const p = (re[k] * re[k] + im[k] * im[k]) * scale * (k > 0 && k < half - 1 ? 2.0 : 1.0);
+          psd[k] += p;
+        }
+        segs++;
+      }
+      if (segs > 0) for (let k = 0; k < half; k++) psd[k] /= segs;
+      const freqs = new Float64Array(half);
+      for (let k = 0; k < half; k++) freqs[k] = (k * sfreq) / nfft;
+      return { freqs, psd };
+    }
+
+    function olsLogLog(freqs, psd, maskFn) {
+      let sx = 0, sy = 0, n = 0;
+      const xs = [], ys = [];
+      for (let i = 0; i < freqs.length; i++) {
+        if (!maskFn(freqs[i])) continue;
+        const x = Math.log10(freqs[i]);
+        const y = Math.log10(Math.max(psd[i], 1e-20));
+        xs.push(x); ys.push(y);
+        sx += x; sy += y; n++;
+      }
+      if (n < 3) return [NaN, NaN, NaN];
+      const xm = sx / n, ym = sy / n;
+      let num = 0, den = 0;
+      for (let i = 0; i < n; i++) {
+        const dx = xs[i] - xm;
+        num += dx * (ys[i] - ym);
+        den += dx * dx;
+      }
+      if (den <= 0) return [NaN, NaN, NaN];
+      const slope = num / den;
+      const intercept = ym - slope * xm;
+      let ssRes = 0, ssTot = 0;
+      for (let i = 0; i < n; i++) {
+        const dy = ys[i] - ym;
+        const err = ys[i] - (intercept + slope * xs[i]);
+        ssRes += err * err;
+        ssTot += dy * dy;
+      }
+      const r2 = ssTot > 1e-18 ? Math.max(0, Math.min(1, 1 - ssRes / ssTot)) : 0;
+      return [-slope, intercept, r2];
+    }
+
+    function fitFromPSD(freqs, psd, ptp, timestamp, excludePeaks) {
+      const fmin = 1.5, fmax = 45.0, exLo = 7.0, exHi = 16.0;
+      const [beta, offset, r2] = olsLogLog(
+        freqs, psd,
+        f => f >= fmin && f <= fmax && (!excludePeaks || f < exLo || f > exHi)
+      );
+      const [bLo, intLo] = olsLogLog(freqs, psd, f => f >= 1.5 && f <= 8.0);
+      const [bHi, intHi] = olsLogLog(freqs, psd, f => f >= 20.0 && f <= 45.0);
+      const grad = Number.isFinite(bLo) && Number.isFinite(bHi) ? bHi - bLo : NaN;
+      let totP = 1e-20, emgP = 0;
+      for (let i = 0; i < freqs.length; i++) {
+        if (freqs[i] >= fmin && freqs[i] <= fmax) totP += psd[i];
+        if (freqs[i] >= 30.0 && freqs[i] <= fmax) emgP += psd[i];
+      }
+      const emgRatio = emgP / totP;
+      const art = !Number.isFinite(beta) || !Number.isFinite(r2) || r2 < 0.45 || ptp > 500.0 || ptp < 1e-3;
+
+      const visF = [], visLP = [];
+      for (let i = 0; i < freqs.length; i++) {
+        if (freqs[i] >= 1.0 && freqs[i] <= 46.0) {
+          visF.push(Number(freqs[i].toFixed(3)));
+          visLP.push(Number(Math.log10(Math.max(psd[i], 1e-20)).toFixed(4)));
+        }
+      }
+      return {
+        est: { timestamp, beta, offset, subband_gradient: grad, r2, emg_ratio: emgRatio, peak_to_peak_uv: ptp, artifact_flag: art },
+        spectrum: {
+          freqs: visF,
+          log_psd: visLP,
+          broad_fit: [Number.isFinite(beta) ? beta : null, Number.isFinite(offset) ? offset : null],
+          low_fit: [Number.isFinite(bLo) ? bLo : null, Number.isFinite(intLo) ? intLo : null],
+          high_fit: [Number.isFinite(bHi) ? bHi : null, Number.isFinite(intHi) ? intHi : null],
+          exclude_band: [exLo, exHi],
+          exclude_peaks: excludePeaks,
+        },
+      };
+    }
+
+    function quantileSorted(arr, q) {
+      if (!arr.length) return NaN;
+      const s = arr.slice().sort((a, b) => a - b);
+      const pos = (s.length - 1) * q;
+      const lo = Math.floor(pos), hi = Math.ceil(pos);
+      return lo === hi ? s[lo] : s[lo] + (s[hi] - s[lo]) * (pos - lo);
+    }
+
+    class JSCausalTracker {
+      constructor(q = 0.15, warmup = 5, alpha = 0.30) {
+        this.wakeQuantile = q;
+        this.warmup = warmup;
+        this.ewmaAlpha = alpha;
+        this.reset();
+      }
+      reset() {
+        this.cleanBetas = [];
+        this.smoothDb = null;
+        this.lastBase = NaN;
+        this.lastValidBeta = NaN;
+      }
+      classify(db, grad, cal, art) {
+        if (art) return "Artifact";
+        if (!cal || !Number.isFinite(db)) return "Calibrating";
+        if (db < 0.35) return "Alert / Wake";
+        if (db < 0.85) return Number.isFinite(grad) && grad > 0.25 ? "Light / REM-like" : "Drowsy / N1";
+        if (db < 1.35) return "Moderate Sleep (N2)";
+        return "Deep Slow-Wave (N3)";
+      }
+      update(est) {
+        if (!est.artifact_flag && Number.isFinite(est.beta)) {
+          this.cleanBetas.push(est.beta);
+          if (this.cleanBetas.length > 1200) this.cleanBetas.shift();
+          this.lastValidBeta = est.beta;
+          this.lastBase = quantileSorted(this.cleanBetas, this.wakeQuantile);
+        }
+        const cal = this.cleanBetas.length >= this.warmup;
+        const base = this.lastBase;
+        const effB = !est.artifact_flag && Number.isFinite(est.beta) ? est.beta : this.lastValidBeta;
+        let db = NaN, sdb = NaN;
+        if (Number.isFinite(effB) && Number.isFinite(base)) {
+          db = effB - base;
+          if (!est.artifact_flag) {
+            this.smoothDb = this.smoothDb === null ? db : this.ewmaAlpha * db + (1 - this.ewmaAlpha) * this.smoothDb;
+          }
+          sdb = this.smoothDb !== null ? this.smoothDb : db;
+        }
+        return {
+          timestamp: est.timestamp,
+          beta: est.beta,
+          beta_baseline: base,
+          delta_beta: db,
+          delta_beta_smooth: sdb,
+          subband_gradient: est.subband_gradient,
+          r2: est.r2,
+          emg_ratio: est.emg_ratio,
+          artifact_flag: est.artifact_flag,
+          calibrated: cal,
+          state_label: this.classify(sdb, est.subband_gradient, cal, est.artifact_flag),
+          clean_windows: this.cleanBetas.length,
+        };
+      }
+    }
+
+    function computeSpearman(xs, ys) {
+      const n = xs.length;
+      if (n < 15) return null;
+      const rank = arr => {
+        const idx = arr.map((v, i) => [v, i]).sort((a, b) => a[0] - b[0]);
+        const r = new Float64Array(n);
+        for (let i = 0; i < n;) {
+          let j = i;
+          while (j + 1 < n && idx[j + 1][0] === idx[i][0]) j++;
+          const avg = 0.5 * (i + j) + 1;
+          for (let k = i; k <= j; k++) r[idx[k][1]] = avg;
+          i = j + 1;
+        }
+        return r;
+      };
+      const rx = rank(xs), ry = rank(ys);
+      let mx = 0, my = 0;
+      for (let i = 0; i < n; i++) { mx += rx[i]; my += ry[i]; }
+      mx /= n; my /= n;
+      let num = 0, dx2 = 0, dy2 = 0;
+      for (let i = 0; i < n; i++) {
+        const a = rx[i] - mx, b = ry[i] - my;
+        num += a * b; dx2 += a * a; dy2 += b * b;
+      }
+      return dx2 > 0 && dy2 > 0 ? num / Math.sqrt(dx2 * dy2) : null;
+    }
+
+    // Seedable Gaussian RNG for smooth synthetic EEG generation in browser mode
+    let rngSeed = 42;
+    function randUniform() {
+      rngSeed = (rngSeed * 1664525 + 1013904223) >>> 0;
+      return (rngSeed + 1) / 4294967297;
+    }
+    function randNorm() {
+      return Math.sqrt(-2 * Math.log(randUniform())) * Math.cos(2 * Math.PI * randUniform());
+    }
+
+    function synthWindowJS(beta, sfreq, nSamples, opts) {
+      // Power-of-2 FFT synthesis
+      let nfft = 512;
+      while (nfft < nSamples) nfft <<= 1;
+      const re = new Float64Array(nfft);
+      const im = new Float64Array(nfft);
+      const half = nfft >> 1;
+      for (let k = 1; k < half; k++) {
+        const f = (k * sfreq) / nfft;
+        if (f < 0.5) continue;
+        let amp = Math.pow(f / 8.0, -beta / 2.0);
+        if (opts.tissueCutoff > 2.0) amp /= Math.sqrt(1 + Math.pow(f / opts.tissueCutoff, 2));
+        const a = randNorm() * amp, b = randNorm() * amp;
+        re[k] = a; im[k] = b;
+        re[nfft - k] = a; im[nfft - k] = -b;
+      }
+      // Inverse FFT via conjugate forward FFT
+      for (let i = 0; i < nfft; i++) im[i] = -im[i];
+      fftRadix2(re, im);
+      const sig = new Float64Array(nSamples);
+      let mean = 0;
+      for (let i = 0; i < nSamples; i++) { sig[i] = re[i] / nfft; mean += sig[i]; }
+      mean /= nSamples;
+      let v2 = 0;
+      for (let i = 0; i < nSamples; i++) { sig[i] -= mean; v2 += sig[i] * sig[i]; }
+      const std = Math.sqrt(v2 / nSamples) + 1e-6;
+      const ph = randUniform() * 2 * Math.PI;
+      for (let i = 0; i < nSamples; i++) {
+        let val = (sig[i] / std) * 18.0;
+        if (opts.alphaAmp > 0) val += opts.alphaAmp * Math.sin(2 * Math.PI * opts.alphaFreq * (i / sfreq) + ph);
+        sig[i] = val;
+      }
+      if (opts.emgAmp > 0) {
+        const ere = new Float64Array(nfft), eim = new Float64Array(nfft);
+        for (let k = 1; k < half; k++) {
+          const f = (k * sfreq) / nfft;
+          if (f >= 24 && f <= 48) {
+            const a = randNorm(), b = randNorm();
+            ere[k] = a; eim[k] = b; ere[nfft - k] = a; eim[nfft - k] = -b;
+          }
+        }
+        for (let i = 0; i < nfft; i++) eim[i] = -eim[i];
+        fftRadix2(ere, eim);
+        let ev2 = 0;
+        for (let i = 0; i < nSamples; i++) ev2 += ere[i] * ere[i];
+        const estd = Math.sqrt(ev2 / nSamples) + 1e-6;
+        for (let i = 0; i < nSamples; i++) sig[i] += (ere[i] / estd) * opts.emgAmp;
+      }
+      if (opts.spikeUv > 0) {
+        const c = nSamples >> 1, span = Math.max(8, Math.round(0.08 * sfreq));
+        for (let i = Math.max(0, c - span); i < Math.min(nSamples, c + span); i++) {
+          const u = ((i - (c - span)) / (2 * span)) * 2 * Math.PI - Math.PI;
+          sig[i] += opts.spikeUv * Math.sin(u);
+        }
+      }
+      return sig;
+    }
+
+    function decodeBase64Int16(b64) {
+      const bin = atob(b64);
+      const bytes = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+      return new Int16Array(bytes.buffer);
+    }
+
+    // =========================================================================
+    // 3. Standalone / Client-Side Controller (also handles Custom CSV Uploads!)
+    // =========================================================================
+    const PRESETS = {
+      wake_alpha: { auto_sweep: false, target_beta: 1.10, alpha_amp: 22, alpha_freq: 10.0, tissue_cutoff_hz: 0, emg_amp: 3, emg_burst: false },
+      drowsy_n1: { auto_sweep: false, target_beta: 1.55, alpha_amp: 6, alpha_freq: 9.5, tissue_cutoff_hz: 18, emg_amp: 1.5, emg_burst: false },
+      spindle_n2: { auto_sweep: false, target_beta: 2.15, alpha_amp: 24, alpha_freq: 13.0, tissue_cutoff_hz: 0, emg_amp: 0.5, emg_burst: false },
+      deep_n3: { auto_sweep: false, target_beta: 2.65, alpha_amp: 1.5, alpha_freq: 10.0, tissue_cutoff_hz: 0, emg_amp: 0.2, emg_burst: false },
+      rem_like: { auto_sweep: false, target_beta: 1.70, alpha_amp: 2.0, alpha_freq: 10.0, tissue_cutoff_hz: 15, emg_amp: 0.5, emg_burst: false },
+      jaw_clench: { auto_sweep: false, target_beta: 1.15, alpha_amp: 6.0, alpha_freq: 10.0, tissue_cutoff_hz: 0, emg_amp: 32, emg_burst: true },
+      auto_cycle: { auto_sweep: true, alpha_amp: 12, alpha_freq: 10.0, tissue_cutoff_hz: 0, emg_amp: 1, emg_burst: false },
+    };
+
+    class LocalEngine {
+      constructor(embeddedData) {
+        this.replay = null;
+        if (embeddedData && embeddedData.psd_b64) {
+          const rawQ = decodeBase64Int16(embeddedData.psd_b64);
+          const nEp = embeddedData.n_epochs;
+          const nF = embeddedData.freqs.length;
+          const psds = new Array(nEp);
+          for (let i = 0; i < nEp; i++) {
+            const p = new Float64Array(nF);
+            const base = i * nF;
+            for (let k = 0; k < nF; k++) p[k] = Math.pow(10, rawQ[base + k] / 1000.0);
+            psds[i] = p;
+          }
+          const rawW = embeddedData.wave_b64 ? decodeBase64Int16(embeddedData.wave_b64) : null;
+          this.replay = {
+            subject_id: embeddedData.subject_id,
+            epoch_sec: embeddedData.epoch_sec || 30.0,
+            freqs: new Float64Array(embeddedData.freqs),
+            psds,
+            ptps: embeddedData.ptps,
+            y: embeddedData.y,
+            waveLen: embeddedData.wave_len || 150,
+            waveData: rawW,
+            nEpochs: nEp,
+          };
+        }
+
+        this.mode = this.replay ? "replay" : "sandbox";
+        this.playing = true;
+        this.speed = 4;
+        this.cfg = {
+          exclude_peaks: true,
+          wake_quantile: 0.15,
+          ewma_alpha: 0.30,
+          auto_sweep: true,
+          target_beta: 1.15,
+          alpha_amp: 12,
+          alpha_freq: 10.0,
+          tissue_cutoff_hz: 0,
+          emg_amp: 1,
+          emg_burst: false,
+        };
+        this.pendingSpike = false;
+        this.sandboxStep = 0;
+        this.replayIdx = 0;
+        this.tracker = new JSCausalTracker(this.cfg.wake_quantile, 5, this.cfg.ewma_alpha);
+        this.history = [];
+        this.latest = null;
+        this.spectrum = null;
+        this.waveform = [];
+        this.waveformSec = 2.5;
+        this.latencyMs = 0;
+        this.windowsProcessed = 0;
+
+        // Custom CSV dataset state
+        this.customData = null;
+        this.customIdx = 0;
+
+        if (this.mode === "replay") this.scrubReplay(15);
+        else for (let i = 0; i < 8; i++) this.stepSandbox();
+      }
+
+      loadCustomCSV(signal, sfreq, winSec, filename) {
+        const winN = Math.max(64, Math.round(sfreq * winSec));
+        const nWin = Math.floor(signal.length / winN);
+        if (nWin < 2) throw new Error(`File too short (${signal.length} samples) for ${winSec}s windows at ${sfreq} Hz.`);
+        const windows = [];
+        for (let i = 0; i < nWin; i++) {
+          const seg = signal.subarray(i * winN, (i + 1) * winN);
+          let mn = Infinity, mx = -Infinity;
+          for (let j = 0; j < seg.length; j++) { if (seg[j] < mn) mn = seg[j]; if (seg[j] > mx) mx = seg[j]; }
+          const { freqs, psd } = welchPSD(seg, sfreq, Math.min(Math.round(4 * sfreq), winN));
+          const snipN = Math.min(winN, Math.round(2.5 * sfreq));
+          const stride = Math.max(1, Math.ceil(snipN / 220));
+          const wave = [];
+          for (let j = winN - snipN; j < winN; j += stride) wave.push(Number(seg[j].toFixed(2)));
+          windows.push({ freqs, psd, ptp: mx - mn, wave, ts: i * winSec });
+        }
+        this.customData = { filename, sfreq, winSec, windows };
+        this.mode = "upload";
+        this.scrubCustom(windows.length - 1);
+      }
+
+      evalCustom(idx, details) {
+        const w = this.customData.windows[idx];
+        const t0 = performance.now();
+        const { est, spectrum } = fitFromPSD(w.freqs, w.psd, w.ptp, w.ts, this.cfg.exclude_peaks);
+        const snap = this.tracker.update(est);
+        snap.true_label = null;
+        snap.true_stage_id = null;
+        this.windowsProcessed++;
+        this.latest = snap;
+        this.history.push(snap);
+        this.customIdx = idx;
+        if (details) {
+          this.spectrum = spectrum;
+          this.waveform = w.wave;
+          this.waveformSec = Math.min(2.5, this.customData.winSec);
+          this.latencyMs = Number((performance.now() - t0).toFixed(3));
+        }
+      }
+
+      scrubCustom(targetIdx) {
+        if (!this.customData) return;
+        const target = Math.max(0, Math.min(this.customData.windows.length - 1, targetIdx));
+        this.tracker = new JSCausalTracker(this.cfg.wake_quantile, 5, this.cfg.ewma_alpha);
+        this.history = [];
+        this.windowsProcessed = 0;
+        for (let i = 0; i <= target; i++) this.evalCustom(i, i === target);
+      }
+
+      evalReplay(idx, details) {
+        const r = this.replay;
+        const t0 = performance.now();
+        const { est, spectrum } = fitFromPSD(r.freqs, r.psds[idx], r.ptps[idx], idx * r.epoch_sec, this.cfg.exclude_peaks);
+        const snap = this.tracker.update(est);
+        const sid = r.y ? r.y[idx] : null;
+        snap.true_stage_id = sid;
+        snap.true_label = sid !== null && sid >= 0 && sid < 5 ? STAGE_NAMES[sid] : null;
+        this.windowsProcessed++;
+        this.latest = snap;
+        this.history.push(snap);
+        this.replayIdx = idx;
+        if (details) {
+          this.spectrum = spectrum;
+          if (r.waveData) {
+            const out = [];
+            const off = idx * r.waveLen;
+            for (let k = 0; k < r.waveLen; k++) out.push(r.waveData[off + k] / 10.0);
+            this.waveform = out;
+          } else {
+            this.waveform = [];
+          }
+          this.waveformSec = 2.5;
+          this.latencyMs = Number((performance.now() - t0).toFixed(3));
+        }
+      }
+
+      scrubReplay(targetIdx) {
+        if (!this.replay) return;
+        const target = Math.max(0, Math.min(this.replay.nEpochs - 1, targetIdx));
+        this.tracker = new JSCausalTracker(this.cfg.wake_quantile, 5, this.cfg.ewma_alpha);
+        this.history = [];
+        this.windowsProcessed = 0;
+        for (let i = 0; i <= target; i++) this.evalReplay(i, i === target);
+      }
+
+      stepSandbox() {
+        const t0 = performance.now();
+        const idx = this.sandboxStep++;
+        let beta = this.cfg.target_beta;
+        let alphaA = this.cfg.alpha_amp;
+        let cutoff = this.cfg.tissue_cutoff_hz;
+        if (this.cfg.auto_sweep) {
+          const anchors = [1.05, 1.12, 1.55, 2.15, 2.65, 2.25, 1.70, 1.10];
+          const p = ((idx % 80) / 80) * (anchors.length - 1);
+          const i0 = Math.floor(p), frac = p - i0;
+          beta = anchors[i0] + (anchors[Math.min(anchors.length - 1, i0 + 1)] - anchors[i0]) * frac;
+          this.cfg.target_beta = Number(beta.toFixed(2));
+          alphaA = beta < 1.4 ? this.cfg.alpha_amp : Math.min(this.cfg.alpha_amp, 2.5);
+          cutoff = beta >= 1.55 && beta <= 1.85 && (idx % 80) > 50 ? 16 : this.cfg.tissue_cutoff_hz;
+        }
+        const spike = this.pendingSpike || this.cfg.emg_burst ? 850 : 0;
+        this.pendingSpike = false;
+        const sig = synthWindowJS(beta, 200, 1200, {
+          alphaAmp: alphaA,
+          alphaFreq: this.cfg.alpha_freq,
+          tissueCutoff: cutoff,
+          emgAmp: this.cfg.emg_amp,
+          spikeUv: spike,
+        });
+        let mn = Infinity, mx = -Infinity;
+        for (let i = 0; i < sig.length; i++) { if (sig[i] < mn) mn = sig[i]; if (sig[i] > mx) mx = sig[i]; }
+        const { freqs, psd } = welchPSD(sig, 200, 256);
+        const { est, spectrum } = fitFromPSD(freqs, psd, mx - mn, idx * 4.0, this.cfg.exclude_peaks);
+        const snap = this.tracker.update(est);
+        snap.true_label = null;
+        snap.true_stage_id = null;
+        this.windowsProcessed++;
+        this.latest = snap;
+        this.spectrum = spectrum;
+        const wave = [];
+        for (let i = 700; i < 1200; i += 2) wave.push(Number(sig[i].toFixed(2)));
+        this.waveform = wave;
+        this.waveformSec = 2.5;
+        this.latencyMs = Number((performance.now() - t0).toFixed(3));
+        this.history.push(snap);
+        if (this.history.length > 240) this.history.shift();
+      }
+
+      tick() {
+        if (!this.playing) return;
+        if (this.mode === "replay" && this.replay) {
+          const steps = this.speed <= 4 ? 1 : Math.min(15, Math.round(this.speed / 3));
+          for (let s = 0; s < steps; s++) {
+            const nxt = this.replayIdx + 1;
+            if (nxt >= this.replay.nEpochs) { this.scrubReplay(0); break; }
+            this.evalReplay(nxt, s === steps - 1);
+          }
+        } else if (this.mode === "upload" && this.customData) {
+          const nxt = this.customIdx + 1;
+          if (nxt >= this.customData.windows.length) this.scrubCustom(0);
+          else this.evalCustom(nxt, true);
+        } else {
+          this.stepSandbox();
+        }
+      }
+
+      applyControl(cmd) {
+        let recompute = false;
+        if (cmd.mode && cmd.mode !== this.mode) {
+          this.mode = cmd.mode;
+          this.tracker = new JSCausalTracker(this.cfg.wake_quantile, 5, this.cfg.ewma_alpha);
+          this.history = [];
+          this.windowsProcessed = 0;
+          if (this.mode === "replay" && this.replay) this.scrubReplay(15);
+          else if (this.mode === "upload" && this.customData) this.scrubCustom(this.customData.windows.length - 1);
+          else { this.sandboxStep = 0; for (let i = 0; i < 8; i++) this.stepSandbox(); }
+        }
+        if ("playing" in cmd) this.playing = Boolean(cmd.playing);
+        if ("speed" in cmd) this.speed = Number(cmd.speed);
+        if ("exclude_peaks" in cmd && cmd.exclude_peaks !== this.cfg.exclude_peaks) {
+          this.cfg.exclude_peaks = Boolean(cmd.exclude_peaks); recompute = true;
+        }
+        if ("wake_quantile" in cmd && Math.abs(cmd.wake_quantile - this.cfg.wake_quantile) > 1e-6) {
+          this.cfg.wake_quantile = Number(cmd.wake_quantile);
+          this.tracker.wakeQuantile = this.cfg.wake_quantile; recompute = true;
+        }
+        if ("ewma_alpha" in cmd && Math.abs(cmd.ewma_alpha - this.cfg.ewma_alpha) > 1e-6) {
+          this.cfg.ewma_alpha = Number(cmd.ewma_alpha);
+          this.tracker.ewmaAlpha = this.cfg.ewma_alpha; recompute = true;
+        }
+        if (cmd.preset && PRESETS[cmd.preset]) {
+          Object.assign(this.cfg, PRESETS[cmd.preset]);
+          if (cmd.preset === "jaw_clench") this.pendingSpike = true;
+        }
+        for (const k of ["target_beta", "alpha_amp", "alpha_freq", "tissue_cutoff_hz", "emg_amp"]) {
+          if (k in cmd) {
+            this.cfg[k] = Number(cmd[k]);
+            if (k === "target_beta") this.cfg.auto_sweep = false;
+          }
+        }
+        if ("auto_sweep" in cmd) this.cfg.auto_sweep = Boolean(cmd.auto_sweep);
+        if ("emg_burst" in cmd) this.cfg.emg_burst = Boolean(cmd.emg_burst);
+        if (cmd.inject_spike) this.pendingSpike = true;
+
+        if (cmd.reset_baseline) {
+          if (this.mode === "replay" && this.replay) this.scrubReplay(0);
+          else if (this.mode === "upload" && this.customData) this.scrubCustom(0);
+          else { this.tracker.reset(); this.history = []; this.windowsProcessed = 0; this.sandboxStep = 0; this.stepSandbox(); }
+        } else if (this.mode === "replay" && this.replay) {
+          if (cmd.jump_stage) {
+            const sid = STAGE_NAMES.indexOf(cmd.jump_stage);
+            let target = null, run = 0;
+            for (let i = 0; i < this.replay.nEpochs; i++) {
+              if (this.replay.y[i] === sid) { run++; if (run >= 3) { target = i; break; } } else run = 0;
+            }
+            if (target === null) target = this.replay.y.indexOf(sid);
+            if (target >= 0) this.scrubReplay(target);
+          } else if ("seek_epoch" in cmd) {
+            this.scrubReplay(Number(cmd.seek_epoch));
+          } else if (recompute) {
+            this.scrubReplay(this.replayIdx);
+          } else if (cmd.step_once) {
+            this.evalReplay((this.replayIdx + 1) % this.replay.nEpochs, true);
+          }
+        } else if (this.mode === "upload" && this.customData) {
+          if ("seek_epoch" in cmd) this.scrubCustom(Number(cmd.seek_epoch));
+          else if (recompute) this.scrubCustom(this.customIdx);
+          else if (cmd.step_once) this.evalCustom((this.customIdx + 1) % this.customData.windows.length, true);
+        } else {
+          if (cmd.step_once || !this.playing) this.stepSandbox();
+        }
+        return this.toPayload();
+      }
+
+      toPayload() {
+        let rho = null, rhoN = 0;
+        if (this.mode === "replay") {
+          const ys = [], dbs = [];
+          for (const h of this.history) {
+            if (h.true_stage_id !== null && h.true_stage_id >= 0 && h.true_stage_id <= 3 && Number.isFinite(h.delta_beta_smooth)) {
+              ys.push(h.true_stage_id); dbs.push(h.delta_beta_smooth);
+            }
+          }
+          rhoN = ys.length;
+          rho = computeSpearman(ys, dbs);
+        }
+        let source = "Interactive Neurophysics Sandbox (Browser DSP, 200 Hz)";
+        if (this.mode === "replay" && this.replay) {
+          source = `Sleep-EDF Replay — Subject ${this.replay.subject_id} (${this.replay.nEpochs} × 30s real epochs, Browser DSP)`;
+        } else if (this.mode === "upload" && this.customData) {
+          source = `Custom CSV: ${this.customData.filename} (${this.customData.windows.length} windows @ ${this.customData.sfreq} Hz)`;
+        }
+        return {
+          backend: "browser",
+          mode: this.mode,
+          available_modes: (this.replay ? ["replay"] : []).concat(["sandbox", "upload"]),
+          source,
+          playing: this.playing,
+          speed: this.speed,
+          windows_processed: this.windowsProcessed,
+          replay_index: this.mode === "upload" ? this.customIdx : this.replayIdx,
+          replay_total: this.mode === "upload" && this.customData ? this.customData.windows.length : (this.replay ? this.replay.nEpochs : 0),
+          live_spearman_rho: rho,
+          live_spearman_n: rhoN,
+          latency_ms: this.latencyMs,
+          config: { ...this.cfg },
+          latest: this.latest,
+          spectrum: this.spectrum,
+          waveform: this.waveform,
+          waveform_sec: this.waveformSec,
+          history: this.history,
+        };
+      }
+    }
+
+    // =========================================================================
+    // 4. High-DPI Canvas Renderers (Waveform, Log-Log PSD, Causal Trajectory)
+    // =========================================================================
+    function prepCanvas(canvas) {
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const rect = canvas.getBoundingClientRect();
+      const w = Math.max(260, Math.round(rect.width));
+      const h = Math.max(160, Math.round(rect.height));
+      if (canvas.width !== Math.round(w * dpr) || canvas.height !== Math.round(h * dpr)) {
+        canvas.width = Math.round(w * dpr);
+        canvas.height = Math.round(h * dpr);
+      }
+      const ctx = canvas.getContext("2d");
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.clearRect(0, 0, w, h);
+      return { ctx, w, h };
+    }
+
+    function drawWaveform(wave, waveSec, isArtifact) {
+      const canvas = document.getElementById("wave-canvas");
+      const { ctx, w, h } = prepCanvas(canvas);
+      const padL = 44, padR = 12, padT = 14, padB = 22;
+      const pw = w - padL - padR, ph = h - padT - padB;
+
+      if (!wave || wave.length < 4) {
+        ctx.fillStyle = "#64748b";
+        ctx.font = "12px system-ui";
+        ctx.fillText("Waiting for EEG samples...", padL + 10, h / 2);
+        return;
+      }
+
+      let maxAbs = 65;
+      for (const v of wave) if (Math.abs(v) > maxAbs) maxAbs = Math.abs(v);
+      maxAbs = Math.ceil(maxAbs / 25) * 25;
+
+      // Grid lines
+      ctx.strokeStyle = "#1e293b";
+      ctx.lineWidth = 1;
+      for (const frac of [0, 0.25, 0.5, 0.75, 1]) {
+        const y = padT + frac * ph;
+        ctx.beginPath(); ctx.moveTo(padL, y); ctx.lineTo(w - padR, y); ctx.stroke();
+      }
+
+      ctx.fillStyle = "#94a3b8";
+      ctx.font = "11px ui-monospace, monospace";
+      ctx.textAlign = "right";
+      ctx.fillText(`+${maxAbs}`, padL - 6, padT + 9);
+      ctx.fillText("0 µV", padL - 6, padT + ph / 2 + 4);
+      ctx.fillText(`-${maxAbs}`, padL - 6, padT + ph);
+      ctx.textAlign = "left";
+      ctx.fillText("0.0 s", padL, h - 6);
+      ctx.textAlign = "right";
+      ctx.fillText(`${(waveSec || 2.5).toFixed(1)} s`, w - padR, h - 6);
+
+      // Signal trace
+      ctx.strokeStyle = isArtifact ? "#f87171" : "#38bdf8";
+      ctx.lineWidth = 1.6;
       ctx.beginPath();
-      const w = canvas.width, h = canvas.height, pad = 14;
-      for (let i = 0; i < pts.length; i++) {
-        const v = pts[i];
-        if (!Number.isFinite(v)) continue;
-        const x = pad + (i / (pts.length - 1)) * (w - 2 * pad);
-        const y = h - pad - ((v - yMin) / (yMax - yMin)) * (h - 2 * pad);
+      for (let i = 0; i < wave.length; i++) {
+        const x = padL + (i / (wave.length - 1)) * pw;
+        const y = padT + (0.5 - (wave[i] / (2 * maxAbs))) * ph;
         if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
       }
       ctx.stroke();
+
+      if (isArtifact) {
+        ctx.fillStyle = "rgba(248, 113, 113, 0.16)";
+        ctx.fillRect(padL, padT, pw, 22);
+        ctx.fillStyle = "#fca5a5";
+        ctx.font = "bold 11px system-ui";
+        ctx.textAlign = "center";
+        ctx.fillText("ARTIFACT GATED — BASELINE FROZEN", padL + pw / 2, padT + 15);
+      }
     }
 
-    function render(d) {
-      document.getElementById("source-info").textContent = `${d.source} · ${d.windows_processed} windows`;
+    function drawPSD(spec) {
+      const canvas = document.getElementById("psd-canvas");
+      const { ctx, w, h } = prepCanvas(canvas);
+      const padL = 44, padR = 14, padT = 12, padB = 26;
+      const pw = w - padL - padR, ph = h - padT - padB;
+
+      if (!spec || !spec.freqs || spec.freqs.length < 4) {
+        ctx.fillStyle = "#64748b";
+        ctx.font = "12px system-ui";
+        ctx.fillText("Waiting for spectrum...", padL + 10, h / 2);
+        return;
+      }
+
+      const logFMin = Math.log10(1.2), logFMax = Math.log10(46.0);
+      const toX = f => padL + ((Math.log10(f) - logFMin) / (logFMax - logFMin)) * pw;
+
+      let yMin = Infinity, yMax = -Infinity;
+      for (const v of spec.log_psd) {
+        if (Number.isFinite(v)) { if (v < yMin) yMin = v; if (v > yMax) yMax = v; }
+      }
+      if (!Number.isFinite(yMin)) { yMin = -3; yMax = 3; }
+      yMin = Math.floor(yMin - 0.4);
+      yMax = Math.ceil(yMax + 0.4);
+      if (yMax - yMin < 2) yMax = yMin + 2;
+      const toY = v => padT + ((yMax - v) / (yMax - yMin)) * ph;
+
+      // Highlight 7-16 Hz exclusion band
+      const [exLo, exHi] = spec.exclude_band || [7, 16];
+      const xEx1 = toX(exLo), xEx2 = toX(exHi);
+      ctx.fillStyle = spec.exclude_peaks ? "rgba(245, 158, 11, 0.16)" : "rgba(148, 163, 184, 0.06)";
+      ctx.fillRect(xEx1, padT, xEx2 - xEx1, ph);
+      ctx.fillStyle = spec.exclude_peaks ? "#fbbf24" : "#64748b";
+      ctx.font = "10px system-ui";
+      ctx.textAlign = "center";
+      ctx.fillText(spec.exclude_peaks ? "7–16 Hz excluded" : "7–16 Hz INCLUDED", (xEx1 + xEx2) / 2, padT + 12);
+
+      // Grid & axes
+      ctx.strokeStyle = "#1e293b";
+      ctx.lineWidth = 1;
+      for (const hz of [1.5, 4, 8, 12, 20, 30, 45]) {
+        const x = toX(hz);
+        ctx.beginPath(); ctx.moveTo(x, padT); ctx.lineTo(x, padT + ph); ctx.stroke();
+        ctx.fillStyle = "#94a3b8";
+        ctx.font = "10px ui-monospace, monospace";
+        ctx.textAlign = "center";
+        ctx.fillText(`${hz}`, x, h - 8);
+      }
+      ctx.textAlign = "right";
+      ctx.fillText("Hz", w - 2, h - 8);
+      for (let v = yMin; v <= yMax; v += Math.max(1, Math.round((yMax - yMin) / 4))) {
+        const y = toY(v);
+        ctx.beginPath(); ctx.moveTo(padL, y); ctx.lineTo(w - padR, y); ctx.stroke();
+        ctx.fillStyle = "#94a3b8";
+        ctx.fillText(`10^${v}`, padL - 5, y + 3);
+      }
+
+      // Empirical Welch PSD curve
+      ctx.strokeStyle = "#e2e8f0";
+      ctx.lineWidth = 1.8;
+      ctx.beginPath();
+      let started = false;
+      for (let i = 0; i < spec.freqs.length; i++) {
+        const f = spec.freqs[i], lp = spec.log_psd[i];
+        if (f < 1.2 || !Number.isFinite(lp)) continue;
+        const x = toX(f), y = toY(lp);
+        if (!started) { ctx.moveTo(x, y); started = true; } else ctx.lineTo(x, y);
+      }
+      ctx.stroke();
+
+      // Broadband fit line
+      if (spec.broad_fit && spec.broad_fit[0] !== null && spec.broad_fit[1] !== null) {
+        const [b, off] = spec.broad_fit;
+        ctx.strokeStyle = "#38bdf8";
+        ctx.lineWidth = 2.2;
+        ctx.setLineDash([6, 4]);
+        ctx.beginPath();
+        ctx.moveTo(toX(1.5), toY(off - b * Math.log10(1.5)));
+        ctx.lineTo(toX(45.0), toY(off - b * Math.log10(45.0)));
+        ctx.stroke();
+        ctx.setLineDash([]);
+      }
+
+      // Low (1.5-8 Hz) & High (20-45 Hz) sub-band slope overlays
+      if (spec.low_fit && spec.low_fit[0] !== null) {
+        const [bLo, intLo] = spec.low_fit;
+        ctx.strokeStyle = "#10b981";
+        ctx.lineWidth = 2.4;
+        ctx.beginPath();
+        ctx.moveTo(toX(1.5), toY(intLo - bLo * Math.log10(1.5)));
+        ctx.lineTo(toX(8.0), toY(intLo - bLo * Math.log10(8.0)));
+        ctx.stroke();
+      }
+      if (spec.high_fit && spec.high_fit[0] !== null) {
+        const [bHi, intHi] = spec.high_fit;
+        ctx.strokeStyle = "#a78bfa";
+        ctx.lineWidth = 2.4;
+        ctx.beginPath();
+        ctx.moveTo(toX(20.0), toY(intHi - bHi * Math.log10(20.0)));
+        ctx.lineTo(toX(45.0), toY(intHi - bHi * Math.log10(45.0)));
+        ctx.stroke();
+      }
+    }
+
+    function drawTrajectory(payload) {
+      const canvas = document.getElementById("traj-canvas");
+      const { ctx, w, h } = prepCanvas(canvas);
+      const hist = payload.history || [];
+      const hasHypno = payload.mode === "replay" && hist.some(r => r.true_stage_id !== null && r.true_stage_id !== undefined);
+      const padL = 44, padR = 14, padT = 14, hypH = hasHypno ? 28 : 0, padB = 22 + hypH;
+      const pw = w - padL - padR, ph = h - padT - padB;
+      const yMin = -1.8, yMax = 3.2;
+      const toY = v => padT + ((yMax - v) / (yMax - yMin)) * ph;
+
+      // Grid
+      ctx.strokeStyle = "#1e293b";
+      ctx.lineWidth = 1;
+      for (const yv of [-1, 0, 1, 2, 3]) {
+        const y = toY(yv);
+        ctx.strokeStyle = yv === 0 ? "#475569" : "#1e293b";
+        ctx.setLineDash(yv === 0 ? [4, 4] : []);
+        ctx.beginPath(); ctx.moveTo(padL, y); ctx.lineTo(w - padR, y); ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.fillStyle = "#94a3b8";
+        ctx.font = "11px ui-monospace, monospace";
+        ctx.textAlign = "right";
+        ctx.fillText(yv >= 0 ? `+${yv}` : `${yv}`, padL - 6, y + 4);
+      }
+
+      const totalSlots = (payload.mode === "replay" || payload.mode === "upload") && payload.replay_total > 1
+        ? payload.replay_total
+        : Math.max(2, hist.length);
+      const toX = idx => padL + (idx / Math.max(1, totalSlots - 1)) * pw;
+
+      // Ground-truth hypnogram bar along bottom (in Replay mode)
+      if (hasHypno) {
+        const barY = h - padB + 8;
+        ctx.fillStyle = "#0b1222";
+        ctx.fillRect(padL, barY, pw, 18);
+        const bw = Math.max(1.5, pw / totalSlots + 0.4);
+        for (let i = 0; i < hist.length; i++) {
+          const sid = hist[i].true_stage_id;
+          if (sid !== null && sid >= 0 && sid < STAGE_COLORS.length) {
+            ctx.fillStyle = STAGE_COLORS[sid];
+            ctx.fillRect(toX(i), barY, bw, 18);
+          }
+        }
+        ctx.fillStyle = "#94a3b8";
+        ctx.font = "10px system-ui";
+        ctx.textAlign = "right";
+        ctx.fillText("True", padL - 6, barY + 13);
+      }
+
+      // Artifact tick markers along top
+      for (let i = 0; i < hist.length; i++) {
+        if (hist[i].artifact_flag) {
+          ctx.fillStyle = "rgba(248, 113, 113, 0.75)";
+          ctx.fillRect(toX(i) - 1, padT, 2.5, 8);
+        }
+      }
+
+      function line(key, color, width, dash = []) {
+        if (hist.length < 2) return;
+        ctx.strokeStyle = color;
+        ctx.lineWidth = width;
+        ctx.setLineDash(dash);
+        ctx.beginPath();
+        let pen = false;
+        for (let i = 0; i < hist.length; i++) {
+          const v = hist[i][key];
+          if (v === null || v === undefined || !Number.isFinite(v)) { pen = false; continue; }
+          const x = toX(i);
+          const y = Math.max(padT, Math.min(padT + ph, toY(v)));
+          if (!pen) { ctx.moveTo(x, y); pen = true; } else ctx.lineTo(x, y);
+        }
+        ctx.stroke();
+        ctx.setLineDash([]);
+      }
+
+      line("subband_gradient", "rgba(245, 158, 11, 0.65)", 1.3);
+      line("beta_baseline", "#64748b", 1.5, [5, 4]);
+      line("beta", "rgba(56, 189, 248, 0.85)", 1.6);
+      line("delta_beta_smooth", "#10b981", 2.4);
+
+      // Playhead line in Replay/Upload mode
+      if ((payload.mode === "replay" || payload.mode === "upload") && hist.length > 0) {
+        const px = toX(hist.length - 1);
+        ctx.strokeStyle = "rgba(241, 245, 249, 0.65)";
+        ctx.lineWidth = 1.2;
+        ctx.beginPath(); ctx.moveTo(px, padT); ctx.lineTo(px, padT + ph + hypH); ctx.stroke();
+      }
+    }
+
+    // =========================================================================
+    // 5. Application Wiring (Auto-detects Python Server vs Standalone Browser)
+    // =========================================================================
+    let usePythonBackend = false;
+    let serverHasReplay = false;
+    let localEngine = null;
+    let lastPayload = null;
+    let sliderBusy = false;
+
+    function fmtNum(v, digits = 3, signed = false) {
+      if (v === null || v === undefined || !Number.isFinite(v)) return "--";
+      return (signed && v >= 0 ? "+" : "") + v.toFixed(digits);
+    }
+
+    function statePillClass(lbl) {
+      if (!lbl) return "pill";
+      if (lbl.includes("Artifact")) return "pill pill-state-art";
+      if (lbl.includes("Wake")) return "pill pill-state-wake";
+      if (lbl.includes("REM")) return "pill pill-state-rem";
+      if (lbl.includes("N1") || lbl.includes("Drowsy")) return "pill pill-state-n1";
+      if (lbl.includes("N2")) return "pill pill-state-n2";
+      if (lbl.includes("N3")) return "pill pill-state-n3";
+      return "pill";
+    }
+
+    function renderPayload(d) {
+      lastPayload = d;
+      document.getElementById("source-info").textContent = `${d.source} · ${d.windows_processed} windows processed`;
+      document.getElementById("engine-pill").textContent = d.backend === "python" ? "Backend: Live Python" : "Backend: Browser DSP";
+
+      // Tabs & Panels visibility
+      document.querySelectorAll('#mode-tablist [role="tab"]').forEach(tab => {
+        const active = tab.dataset.mode === d.mode;
+        tab.setAttribute("aria-selected", active ? "true" : "false");
+        tab.toggleAttribute("focusgroupstart", active);
+        if (tab.dataset.mode === "replay") {
+          const hasRep = serverHasReplay || (d.available_modes || []).includes("replay");
+          tab.hidden = !hasRep;
+        }
+      });
+      document.getElementById("panel-replay").hidden = d.mode !== "replay";
+      document.getElementById("panel-sandbox").hidden = d.mode !== "sandbox";
+      document.getElementById("panel-upload").hidden = d.mode !== "upload";
+
+      // Transport state
+      const btnPlay = document.getElementById("btn-play");
+      btnPlay.setAttribute("aria-pressed", d.playing ? "true" : "false");
+      btnPlay.textContent = d.playing ? "Pause" : "Play";
+      document.querySelectorAll(".speed-btn").forEach(b => {
+        b.setAttribute("aria-pressed", Number(b.dataset.speed) === Number(d.speed) ? "true" : "false");
+      });
+
+      // Badges
       const cur = d.latest;
-      if (!cur) return;
-      document.getElementById("state-pill").textContent = cur.state_label;
-      document.getElementById("art-pill").textContent = cur.artifact_flag ? "Artifact Gated" : `Clean (${cur.clean_windows})`;
-      document.getElementById("art-pill").style.borderColor = cur.artifact_flag ? "var(--red)" : "var(--green)";
-      const tp = document.getElementById("true-pill");
-      if (cur.true_label) { tp.hidden = false; tp.textContent = `Ground Truth: ${cur.true_label}`; }
+      if (cur) {
+        const sp = document.getElementById("state-pill");
+        sp.textContent = cur.state_label;
+        sp.className = statePillClass(cur.state_label);
 
-      document.getElementById("k-db").textContent = Number.isFinite(cur.delta_beta_smooth) ? (cur.delta_beta_smooth >= 0 ? "+" : "") + cur.delta_beta_smooth.toFixed(3) : "--";
-      document.getElementById("k-beta").textContent = Number.isFinite(cur.beta) ? cur.beta.toFixed(3) : "--";
-      document.getElementById("k-base").textContent = Number.isFinite(cur.beta_baseline) ? cur.beta_baseline.toFixed(3) : "--";
-      document.getElementById("k-grad").textContent = Number.isFinite(cur.subband_gradient) ? (cur.subband_gradient >= 0 ? "+" : "") + cur.subband_gradient.toFixed(2) : "--";
-      document.getElementById("k-r2").textContent = `${cur.r2.toFixed(2)} / ${(cur.emg_ratio * 100).toFixed(0)}%`;
+        const ap = document.getElementById("art-pill");
+        ap.textContent = cur.artifact_flag ? "Artifact Gated" : `Clean (${cur.clean_windows})`;
+        ap.className = cur.artifact_flag ? "pill pill-state-art" : "pill pill-state-n2";
 
-      const hist = d.history || [];
-      ctx.clearRect(0, 0, canvas.width, canvas.height);
-      const yMin = -2.0, yMax = 3.2;
-      const zeroY = canvas.height - 14 - ((0 - yMin) / (yMax - yMin)) * (canvas.height - 28);
-      ctx.strokeStyle = "#334155";
-      ctx.setLineDash([4, 4]);
-      ctx.beginPath(); ctx.moveTo(0, zeroY); ctx.lineTo(canvas.width, zeroY); ctx.stroke();
-      ctx.setLineDash([]);
+        const tp = document.getElementById("true-pill");
+        if (cur.true_label) { tp.hidden = false; tp.textContent = `Ground Truth: ${cur.true_label}`; }
+        else { tp.hidden = true; }
 
-      drawSeries(hist.map(r => r.subband_gradient), "#f59e0b", yMin, yMax);
-      drawSeries(hist.map(r => r.beta), "#38bdf8", yMin, yMax);
-      drawSeries(hist.map(r => r.delta_beta_smooth), "#10b981", yMin, yMax);
+        const rp = document.getElementById("rho-pill");
+        if (d.live_spearman_rho !== null && d.live_spearman_rho !== undefined) {
+          rp.hidden = false;
+          rp.textContent = `Live NREM ρ = ${fmtNum(d.live_spearman_rho, 3, true)} (n=${d.live_spearman_n})`;
+          rp.className = "pill pill-state-n2";
+        } else {
+          rp.hidden = true;
+        }
+
+        // KPIs
+        document.getElementById("k-db").textContent = fmtNum(cur.delta_beta_smooth, 3, true);
+        document.getElementById("k-db-sub").textContent = `Instant Δβ: ${fmtNum(cur.delta_beta, 3, true)}`;
+        document.getElementById("k-beta").textContent = fmtNum(cur.beta, 3, false);
+        document.getElementById("k-beta-sub").textContent = d.config && d.config.exclude_peaks ? "1.5–45 Hz (7–16 Hz excluded)" : "1.5–45 Hz (ALL bins included)";
+        document.getElementById("k-base").textContent = fmtNum(cur.beta_baseline, 3, false);
+        document.getElementById("k-base-sub").textContent = `Causal rolling q=${(d.config ? d.config.wake_quantile : 0.15).toFixed(2)}`;
+        document.getElementById("k-grad").textContent = fmtNum(cur.subband_gradient, 2, true);
+        document.getElementById("k-r2").textContent = `${fmtNum(cur.r2, 2)} · ${Number.isFinite(cur.emg_ratio) ? Math.round(cur.emg_ratio * 100) : "--"}%`;
+        document.getElementById("k-lat").textContent = `Latency: ${fmtNum(d.latency_ms, 2)} ms/win`;
+      }
+
+      // Sync sliders if user isn't currently dragging
+      if (!sliderBusy && d.config) {
+        const c = d.config;
+        document.getElementById("chk-exclude").checked = Boolean(c.exclude_peaks);
+        document.getElementById("psd-meta").textContent = c.exclude_peaks ? "7–16 Hz excluded" : "Peak exclusion OFF";
+        const setSl = (id, val, txt) => {
+          const el = document.getElementById(id);
+          if (el) { el.value = val; syncSliderVisual(el); }
+          const vl = document.getElementById("val-" + id.slice(3));
+          if (vl) vl.textContent = txt;
+        };
+        setSl("sl-quantile", c.wake_quantile, c.wake_quantile.toFixed(2));
+        setSl("sl-ewma", c.ewma_alpha, c.ewma_alpha.toFixed(2));
+        setSl("sl-beta", c.target_beta, `${c.target_beta.toFixed(2)}${c.auto_sweep ? " (auto)" : ""}`);
+        setSl("sl-alpha", c.alpha_amp, `${Math.round(c.alpha_amp)} µV @ ${c.alpha_freq.toFixed(1)} Hz`);
+        setSl("sl-cutoff", c.tissue_cutoff_hz, c.tissue_cutoff_hz > 2 ? `${Math.round(c.tissue_cutoff_hz)} Hz knee` : "Off");
+        setSl("sl-emg", c.emg_amp, `${Math.round(c.emg_amp)} µV`);
+      }
+
+      if (d.mode === "replay" && d.replay_total > 0) {
+        const slE = document.getElementById("sl-epoch");
+        slE.max = String(d.replay_total - 1);
+        if (!sliderBusy) { slE.value = String(d.replay_index); syncSliderVisual(slE); }
+        const hrs = ((d.replay_index * 30) / 3600).toFixed(2);
+        document.getElementById("val-epoch").textContent = `${d.replay_index} / ${d.replay_total - 1} (${hrs} h)`;
+        document.getElementById("traj-pos").textContent = `Epoch ${d.replay_index + 1} / ${d.replay_total} (${hrs} h elapsed)`;
+        document.getElementById("traj-title").textContent = "Causal Δβ Trajectory & Ground-Truth Hypnogram (Click Chart to Scrub)";
+        document.getElementById("hypno-legend").hidden = false;
+      } else {
+        document.getElementById("traj-pos").textContent = `${(d.history || []).length} recent windows`;
+        document.getElementById("traj-title").textContent = "Live Causal Δβ & Sub-Band Gradient Trajectory";
+        document.getElementById("hypno-legend").hidden = true;
+      }
+
+      document.getElementById("wave-meta").textContent = `${(d.waveform_sec || 2.5).toFixed(1)} s snippet · µV`;
+      drawWaveform(d.waveform, d.waveform_sec, Boolean(cur && cur.artifact_flag));
+      drawPSD(d.spectrum);
+      drawTrajectory(d);
     }
 
-    async function poll() {
+    async function sendControl(cmd) {
+      // Custom CSV upload always runs locally in the browser engine for privacy & zero latency
+      if (cmd.mode === "upload" || (!usePythonBackend) || (lastPayload && lastPayload.mode === "upload" && !cmd.mode)) {
+        if (!localEngine) localEngine = new LocalEngine(window.__APERIODIC_DEMO_DATA__ || null);
+        const payload = localEngine.applyControl(cmd);
+        renderPayload(payload);
+        return;
+      }
       try {
-        const res = await fetch("/api/state", { cache: "no-store" });
-        if (res.ok) render(await res.json());
-      } catch (e) {}
+        const res = await fetch("/api/control", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(cmd),
+        });
+        if (res.ok) renderPayload(await res.json());
+      } catch (e) {
+        // Graceful fallback to browser engine if backend stops
+        usePythonBackend = false;
+        if (!localEngine) localEngine = new LocalEngine(window.__APERIODIC_DEMO_DATA__ || null);
+        renderPayload(localEngine.applyControl(cmd));
+      }
     }
-    poll();
-    setInterval(poll, 500);
+
+    // Bind Tabs
+    document.querySelectorAll('#mode-tablist [role="tab"]').forEach(tab => {
+      tab.addEventListener("click", () => {
+        const mode = tab.dataset.mode;
+        if (mode === "upload") {
+          if (!localEngine) localEngine = new LocalEngine(window.__APERIODIC_DEMO_DATA__ || null);
+          if (!localEngine.customData) {
+            // Keep UI on upload tab ready for file selection
+            localEngine.mode = "upload";
+            renderPayload(localEngine.toPayload());
+            announce("Switched to CSV Upload mode");
+            return;
+          }
+        }
+        sendControl({ mode });
+        announce(`Switched to ${tab.textContent}`);
+      });
+    });
+
+    // Bind Transport & Speed
+    document.getElementById("btn-play").addEventListener("click", () => {
+      const next = !(lastPayload && lastPayload.playing);
+      sendControl({ playing: next });
+      announce(next ? "Playback resumed" : "Playback paused");
+    });
+    document.getElementById("btn-step").addEventListener("click", () => {
+      sendControl({ playing: false, step_once: true });
+    });
+    document.getElementById("btn-reset").addEventListener("click", () => {
+      sendControl({ reset_baseline: true });
+      announce("Causal baseline reset");
+    });
+    document.querySelectorAll(".speed-btn").forEach(btn => {
+      btn.addEventListener("click", () => sendControl({ speed: Number(btn.dataset.speed) }));
+    });
+
+    // CSV Export
+    document.getElementById("btn-export").addEventListener("click", () => {
+      if (usePythonBackend && lastPayload && lastPayload.mode !== "upload") {
+        window.location.href = "/api/export.csv";
+        announce("Downloading session CSV");
+        return;
+      }
+      if (!lastPayload || !lastPayload.history || !lastPayload.history.length) return;
+      const cols = ["timestamp", "beta", "beta_baseline", "delta_beta", "delta_beta_smooth", "subband_gradient", "r2", "emg_ratio", "artifact_flag", "state_label", "true_label"];
+      const lines = [cols.join(",")].concat(lastPayload.history.map(r => cols.map(c => r[c] ?? "").join(",")));
+      const blob = new Blob([lines.join("\n")], { type: "text/csv;charset=utf-8" });
+      const url = URL.createObjectURL(blob);
+      const a = Object.assign(document.createElement("a"), { href: url, download: "aperiodic_monitor_session.csv" });
+      document.body.appendChild(a); a.click(); a.remove();
+      URL.revokeObjectURL(url);
+      announce("Exported session CSV");
+    });
+
+    // Guided 1-Click Experiments
+    document.querySelectorAll(".exp-card").forEach(card => {
+      card.addEventListener("click", () => {
+        const exp = card.dataset.exp;
+        if (exp === "real-sleep") {
+          const hasRep = serverHasReplay || (lastPayload && (lastPayload.available_modes || []).includes("replay"));
+          if (hasRep) {
+            sendControl({ mode: "replay", exclude_peaks: true, speed: 15, playing: true, seek_epoch: 10 });
+            announce("Running Experiment 1: Real Sleep-EDF Replay at 15x");
+          } else {
+            sendControl({ mode: "sandbox", preset: "auto_cycle", speed: 4, playing: true, exclude_peaks: true });
+            announce("Running Experiment 1: Auto Sleep-Cycle Sweep in Sandbox");
+          }
+        } else if (exp === "alpha-trap") {
+          sendControl({
+            mode: "sandbox", playing: true, speed: 4,
+            auto_sweep: false, target_beta: 1.25, alpha_amp: 35, alpha_freq: 10.0,
+            tissue_cutoff_hz: 0, emg_amp: 1, emg_burst: false, exclude_peaks: false,
+          });
+          announce("Experiment 2: 35 uV 10 Hz alpha with peak exclusion OFF. Check the exclusion box to compare.");
+        } else if (exp === "tissue-knee") {
+          sendControl({
+            mode: "sandbox", playing: true, speed: 4,
+            auto_sweep: false, target_beta: 1.30, alpha_amp: 2, tissue_cutoff_hz: 14,
+            emg_amp: 0, emg_burst: false, exclude_peaks: true,
+          });
+          announce("Experiment 3: 14 Hz tissue low-pass knee active — positive sub-band gradient visible.");
+        } else if (exp === "artifact-gate") {
+          sendControl({ mode: "sandbox", playing: true, speed: 4, preset: "jaw_clench", inject_spike: true });
+          announce("Experiment 4: Jaw clench and 850 uV spike injected — artifact gating active.");
+        }
+      });
+    });
+
+    // Replay Stage Jumps & Scrubber
+    document.querySelectorAll(".jump-stage-btn").forEach(btn => {
+      btn.addEventListener("click", () => {
+        sendControl({ jump_stage: btn.dataset.stage, playing: false });
+        announce(`Jumped causally to ${btn.dataset.stage}`);
+      });
+    });
+
+    function bindSlider(id, buildCmd) {
+      const el = document.getElementById(id);
+      let timer = null;
+      el.addEventListener("pointerdown", () => { sliderBusy = true; });
+      el.addEventListener("pointerup", () => { sliderBusy = false; });
+      el.addEventListener("change", () => {
+        sliderBusy = false;
+        sendControl(buildCmd(Number(el.value)));
+      });
+      el.addEventListener("input", () => {
+        clearTimeout(timer);
+        timer = setTimeout(() => sendControl(buildCmd(Number(el.value))), 55);
+      });
+    }
+    bindSlider("sl-epoch", v => ({ seek_epoch: v }));
+    bindSlider("sl-quantile", v => ({ wake_quantile: v }));
+    bindSlider("sl-ewma", v => ({ ewma_alpha: v }));
+    bindSlider("sl-beta", v => ({ target_beta: v, auto_sweep: false }));
+    bindSlider("sl-alpha", v => ({ alpha_amp: v }));
+    bindSlider("sl-cutoff", v => ({ tissue_cutoff_hz: v }));
+    bindSlider("sl-emg", v => ({ emg_amp: v, emg_burst: false }));
+
+    document.getElementById("chk-exclude").addEventListener("change", e => {
+      sendControl({ exclude_peaks: e.target.checked });
+      announce(e.target.checked ? "7-16 Hz peak exclusion enabled" : "7-16 Hz peak exclusion disabled");
+    });
+
+    document.querySelectorAll(".preset-btn").forEach(btn => {
+      btn.addEventListener("click", () => sendControl({ preset: btn.dataset.preset }));
+    });
+    document.getElementById("btn-spike").addEventListener("click", () => {
+      sendControl({ inject_spike: true });
+      announce("Injected 850 uV movement spike");
+    });
+
+    // Click trajectory canvas to scrub causally in Replay / Upload mode
+    document.getElementById("traj-canvas").addEventListener("click", e => {
+      if (!lastPayload || (lastPayload.mode !== "replay" && lastPayload.mode !== "upload") || !lastPayload.replay_total) return;
+      const rect = e.currentTarget.getBoundingClientRect();
+      const padL = 44, padR = 14;
+      const frac = Math.max(0, Math.min(1, (e.clientX - rect.left - padL) / (rect.width - padL - padR)));
+      const idx = Math.round(frac * (lastPayload.replay_total - 1));
+      sendControl({ seek_epoch: idx });
+    });
+
+    // Custom CSV Upload (runs 100% locally in browser)
+    document.getElementById("csv-file-input").addEventListener("change", async e => {
+      const file = e.target.files && e.target.files[0];
+      if (!file) return;
+      const status = document.getElementById("csv-status");
+      try {
+        const text = await file.text();
+        const lines = text.trim().split(/\r?\n/);
+        const vals = [];
+        for (const line of lines) {
+          const parts = line.split(/[,\t;\s]+/).filter(Boolean);
+          const num = parseFloat(parts[0]);
+          if (Number.isFinite(num)) vals.push(num);
+        }
+        const sfreq = Number(document.getElementById("csv-sfreq").value) || 256;
+        const winSec = Number(document.getElementById("csv-winsec").value) || 4;
+        if (!localEngine) localEngine = new LocalEngine(window.__APERIODIC_DEMO_DATA__ || null);
+        localEngine.loadCustomCSV(new Float64Array(vals), sfreq, winSec, file.name);
+        localEngine.playing = false;
+        renderPayload(localEngine.toPayload());
+        status.textContent = `Loaded ${vals.length} samples (${localEngine.customData.windows.length} windows) from ${file.name}.`;
+        announce(`Analyzed ${file.name}`);
+      } catch (err) {
+        status.textContent = `Error: ${err.message}`;
+      }
+    });
+
+    document.getElementById("btn-sample-csv").addEventListener("click", () => {
+      const sfreq = 200, winSec = 4, nWin = 45;
+      const total = new Float64Array(sfreq * winSec * nWin);
+      const anchors = [1.1, 1.2, 1.7, 2.5, 2.3, 1.6, 1.1];
+      for (let w = 0; w < nWin; w++) {
+        const p = (w / (nWin - 1)) * (anchors.length - 1);
+        const i0 = Math.floor(p), frac = p - i0;
+        const b = anchors[i0] + (anchors[Math.min(anchors.length - 1, i0 + 1)] - anchors[i0]) * frac;
+        const seg = synthWindowJS(b, sfreq, sfreq * winSec, { alphaAmp: b < 1.35 ? 16 : 2, alphaFreq: 10, tissueCutoff: 0, emgAmp: 1, spikeUv: w === 22 ? 900 : 0 });
+        total.set(seg, w * sfreq * winSec);
+      }
+      document.getElementById("csv-sfreq").value = "200";
+      document.getElementById("csv-winsec").value = "4";
+      if (!localEngine) localEngine = new LocalEngine(window.__APERIODIC_DEMO_DATA__ || null);
+      localEngine.loadCustomCSV(total, sfreq, winSec, "synthetic_sample_45win.csv");
+      localEngine.playing = false;
+      renderPayload(localEngine.toPayload());
+      document.getElementById("csv-status").textContent = "Loaded built-in 45-window sample CSV (with a spike artifact at window #23).";
+    });
+
+    // Startup: probe live Python backend first; otherwise boot zero-install Browser DSP engine
+    async function boot() {
+      const hasEmbedded = Boolean(window.__APERIODIC_DEMO_DATA__);
+      if (!hasEmbedded && (location.protocol === "http:" || location.protocol === "https:")) {
+        try {
+          const res = await fetch("/api/state", { cache: "no-store" });
+          if (res.ok) {
+            const payload = await res.json();
+            usePythonBackend = true;
+            serverHasReplay = (payload.available_modes || []).includes("replay");
+            renderPayload(payload);
+            setInterval(async () => {
+              if (!usePythonBackend || (lastPayload && lastPayload.mode === "upload")) return;
+              try {
+                const r = await fetch("/api/state", { cache: "no-store" });
+                if (r.ok) renderPayload(await r.json());
+              } catch (_) {}
+            }, 250);
+            return;
+          }
+        } catch (_) {}
+      }
+
+      // Standalone zero-install mode
+      usePythonBackend = false;
+      localEngine = new LocalEngine(window.__APERIODIC_DEMO_DATA__ || null);
+      renderPayload(localEngine.toPayload());
+      setInterval(() => {
+        if (!localEngine) return;
+        localEngine.tick();
+        renderPayload(localEngine.toPayload());
+      }, 260);
+    }
+
+    window.addEventListener("resize", () => { if (lastPayload) renderPayload(lastPayload); });
+    boot();
+  })();
   </script>
 </body>
 </html>

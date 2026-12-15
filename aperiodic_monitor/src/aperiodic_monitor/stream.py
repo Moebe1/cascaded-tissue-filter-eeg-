@@ -122,8 +122,9 @@ class BrainFlowSource:
 
 class SyntheticDriftSource:
     """
-    Zero-dependency pink-noise EEG simulator sweeping beta(t) smoothly across
-    Wake -> Drowsy -> N2 -> Deep N3 -> REM-like states with realistic 10 Hz alpha bursts.
+    Zero-dependency colored-noise EEG simulator supporting both smooth sleep-cycle
+    sweeps and live interactive neurophysics controls (1/f slope, alpha/spindle peaks,
+    tissue low-pass knee, EMG bursts, and movement artifacts).
     """
 
     def __init__(
@@ -143,17 +144,53 @@ class SyntheticDriftSource:
         self.seed = int(seed)
 
     @staticmethod
-    def _synth_window(beta: float, sfreq: float, n_channels: int, n_samples: int, rng: np.random.RandomState, alpha_amp: float = 0.0) -> np.ndarray:
+    def _synth_window(
+        beta: float,
+        sfreq: float,
+        n_channels: int,
+        n_samples: int,
+        rng: np.random.RandomState,
+        alpha_amp: float = 0.0,
+        alpha_freq: float = 10.0,
+        tissue_cutoff_hz: float = 0.0,
+        emg_amp: float = 0.0,
+        spike_uv: float = 0.0,
+    ) -> np.ndarray:
         freqs = np.fft.rfftfreq(n_samples, d=1.0 / sfreq)
         amp = np.zeros_like(freqs)
         pos = freqs >= 0.5
         amp[pos] = (freqs[pos] / 8.0) ** (-beta / 2.0)
+
+        # Optional cascaded tissue low-pass knee (steepens high frequencies -> positive sub-band gradient)
+        if tissue_cutoff_hz and tissue_cutoff_hz > 2.0:
+            amp[pos] *= 1.0 / np.sqrt(1.0 + (freqs[pos] / float(tissue_cutoff_hz)) ** 2)
+
         z = (rng.randn(n_channels, len(freqs)) + 1j * rng.randn(n_channels, len(freqs))) * amp[None, :]
         sig = np.fft.irfft(z, n=n_samples, axis=-1)
         sig = sig / (np.std(sig, axis=-1, keepdims=True) + 1e-6) * 18.0
+
+        # Optional narrowband alpha/spindle burst (inside 7-16 Hz exclusion band)
         if alpha_amp > 0.0:
             t = np.arange(n_samples) / sfreq
-            sig += alpha_amp * np.sin(2.0 * np.pi * 10.0 * t)[None, :]
+            phase = rng.uniform(0.0, 2.0 * np.pi, size=(n_channels, 1))
+            sig += float(alpha_amp) * np.sin(2.0 * np.pi * float(alpha_freq) * t[None, :] + phase)
+
+        # Optional broadband 25-45 Hz muscle (EMG) contamination
+        if emg_amp > 0.0:
+            emg_mask = (freqs >= 24.0) & (freqs <= min(48.0, sfreq * 0.49))
+            emg_spec = (rng.randn(n_channels, len(freqs)) + 1j * rng.randn(n_channels, len(freqs))) * emg_mask[None, :]
+            emg = np.fft.irfft(emg_spec, n=n_samples, axis=-1)
+            emg = emg / (np.std(emg, axis=-1, keepdims=True) + 1e-6) * float(emg_amp)
+            sig += emg
+
+        # Optional transient electrode pop / movement artifact
+        if spike_uv > 0.0:
+            center = n_samples // 2
+            span = max(8, int(round(0.08 * sfreq)))
+            t_idx = np.arange(max(0, center - span), min(n_samples, center + span))
+            pulse = float(spike_uv) * np.sin(np.linspace(-np.pi, np.pi, len(t_idx)))
+            sig[:, t_idx] += pulse[None, :]
+
         return sig.astype(np.float32)
 
     def stream(self) -> Iterator[EEGChunk]:
