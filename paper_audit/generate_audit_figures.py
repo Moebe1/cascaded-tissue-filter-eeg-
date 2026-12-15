@@ -3,7 +3,7 @@
 Generate verified summary statistics and publication-quality figures for the
 6-run biophysical & EEG decoding empirical audit (Runs #1-#6).
 
-Reads only the saved CSV/JSON artifacts in ../sprint_outputs/ and writes:
+Reads ONLY the committed CSV/JSON artifacts in ../sprint_outputs/ and writes:
   - paper_audit/audit_stats_verified.json
   - paper_audit/figures/fig1_biophysical_signatures.png
   - paper_audit/figures/fig2_ml_audit_forest.png
@@ -12,7 +12,11 @@ Reads only the saved CSV/JSON artifacts in ../sprint_outputs/ and writes:
 from __future__ import annotations
 
 import json
+import os
 from pathlib import Path
+
+os.environ.setdefault("MPLCONFIGDIR", "/tmp/mpl-cache")
+
 import numpy as np
 import pandas as pd
 from scipy.stats import spearmanr, t as student_t, ttest_1samp, ttest_rel, wilcoxon
@@ -80,19 +84,28 @@ def main():
     s1_state = json.loads((OUT_DIR / "sprint_state.json").read_text(encoding="utf-8"))
     s5_state = json.loads((OUT_DIR / "sprint_state_run5_d8820cb5.json").read_text(encoding="utf-8"))
 
+    # Complete 23-comparison family across all 6 runs (including all permuted & shuffled controls)
     comparisons = [
         ("Run 1: Frozen CBraMod FiLM_Full vs Base (MI, N=9)", "Late FiLM", paired_summary(df1["C_FiLM_Full_Acc"], df1["A_Baseline_Acc"])),
+        ("Run 1: Frozen CBraMod FiLM_Full vs Permuted (MI, N=9)", "Permuted Ctrl", paired_summary(df1["C_FiLM_Full_Acc"], df1["D_FiLM_Permuted_Acc"])),
+        ("Run 1: Frozen CBraMod FiLM_Dyn vs Base (MI, N=9)", "Late FiLM", paired_summary(df1["C_FiLM_Dyn_Acc"], df1["A_Baseline_Acc"])),
+        ("Run 1: Frozen CBraMod FiLM_Dyn vs Permuted (MI, N=9)", "Permuted Ctrl", paired_summary(df1["C_FiLM_Dyn_Acc"], df1["D_FiLM_Permuted_Acc"])),
         ("Run 1: Frozen CBraMod Whiten vs Base (MI, N=9)", "Input Filter", paired_summary(df1["B_Whiten_Acc"], df1["A_Baseline_Acc"])),
         ("Run 2: EEGNet FiLM vs Base (MI, N=9)", "Late FiLM", paired_summary(df2["EEGNet_FiLM_Acc"], df2["EEGNet_Base_Acc"])),
         ("Run 3: EEGNet BioGRL vs Base (MI, N=9)", "Erasure", paired_summary(df3["EEGNet_BioGRL_Acc"], df3["EEGNet_Base_Acc"])),
         ("Run 3: EEGNet AperiodicErasure vs Probe (MI, N=9)", "Erasure", paired_summary(df3["EEGNet_AperiodicErasure_Acc"], df3["EEGNet_Base_Probe_Acc"])),
-        ("Run 4: SleepCNN FiLM_Rel (+clock) vs Base (N=30)", "Late FiLM", paired_summary(df4["SleepCNN_FiLM_Rel_F1"], df4["SleepCNN_Base_F1"])),
+        ("Run 3: EEGNet SubjID_Erasure vs Probe (MI, N=9)", "Erasure", paired_summary(df3["EEGNet_SubjID_Erasure_Acc"], df3["EEGNet_Base_Probe_Acc"])),
+        ("Run 4: SleepCNN FiLM_Rel (+clock*) vs Base (N=30)", "Late FiLM", paired_summary(df4["SleepCNN_FiLM_Rel_F1"], df4["SleepCNN_Base_F1"])),
+        ("Run 4: SleepCNN FiLM_Rel (+clock*) vs Permuted (N=30)", "Permuted Ctrl", paired_summary(df4["SleepCNN_FiLM_Rel_F1"], df4["SleepCNN_FiLM_Permuted_F1"])),
         ("Run 4: SleepCNN FiLM_Raw vs Base (N=30)", "Late FiLM", paired_summary(df4["SleepCNN_FiLM_Raw_F1"], df4["SleepCNN_Base_F1"])),
         ("Run 4: Frozen CBraMod FiLM_Rel vs Base (N=30)", "Late FiLM", paired_summary(df4["CBraMod_FiLM_Rel_F1"], df4["CBraMod_Base_F1"])),
+        ("Run 4: Frozen CBraMod FiLM_Rel vs Permuted (N=30)", "Permuted Ctrl", paired_summary(df4["CBraMod_FiLM_Rel_F1"], df4["CBraMod_FiLM_Permuted_F1"])),
         ("Run 5: SleepCNN PureSpec (no clock) vs Base (N=78)", "Late FiLM", paired_summary(df5["SleepCNN_FiLM_PureSpec_F1"], df5["SleepCNN_Base_F1"])),
-        ("Run 5: SleepCNN ClockOnly vs Base (N=78)", "Clock Control", paired_summary(df5["SleepCNN_FiLM_ClockOnly_F1"], df5["SleepCNN_Base_F1"])),
-        ("Run 5: SleepCNN RelFull vs Base (N=78)", "Late FiLM", paired_summary(df5["SleepCNN_FiLM_RelFull_F1"], df5["SleepCNN_Base_F1"])),
-        ("Run 5: SleepCNN RelFull vs PureSpec (N=78)", "Clock Effect", paired_summary(df5["SleepCNN_FiLM_RelFull_F1"], df5["SleepCNN_FiLM_PureSpec_F1"])),
+        ("Run 5: SleepCNN PureSpec vs Permuted (N=78)", "Permuted Ctrl", paired_summary(df5["SleepCNN_FiLM_PureSpec_F1"], df5["SleepCNN_FiLM_Permuted_F1"])),
+        ("Run 5: SleepCNN ClockOnly* vs Base (N=78)", "Clock Control", paired_summary(df5["SleepCNN_FiLM_ClockOnly_F1"], df5["SleepCNN_Base_F1"])),
+        ("Run 5: SleepCNN RelFull (+clock*) vs Base (N=78)", "Late FiLM", paired_summary(df5["SleepCNN_FiLM_RelFull_F1"], df5["SleepCNN_Base_F1"])),
+        ("Run 5: SleepCNN RelFull (+clock*) vs Permuted (N=78)", "Permuted Ctrl", paired_summary(df5["SleepCNN_FiLM_RelFull_F1"], df5["SleepCNN_FiLM_Permuted_F1"])),
+        ("Run 5: SleepCNN RelFull vs PureSpec (N=78)", "Clock Control", paired_summary(df5["SleepCNN_FiLM_RelFull_F1"], df5["SleepCNN_FiLM_PureSpec_F1"])),
         ("Run 6: SubjEq_TestOnly vs Raw (Elderly, N=36)", "Input Filter", paired_summary(df6_sub["SubjEq_TestOnly_F1"], df6_sub["Raw_Base_F1"])),
         ("Run 6: SubjEq_TrainTest vs Raw (Elderly, N=36)", "Input Filter", paired_summary(df6_sub["SubjEq_TrainTest_F1"], df6_sub["Raw_Base_F1"])),
         ("Run 6: SubjEq_TestOnly vs Shuffled (Elderly, N=36)", "Input Filter", paired_summary(df6_sub["SubjEq_TestOnly_F1"], df6_sub["SubjEq_ShuffledCtrl_F1"])),
@@ -106,7 +119,7 @@ def main():
 
     ep_whiten_summary = paired_summary(df6_sub["EpochWhiten_Ctrl_F1"], df6_sub["Raw_Base_F1"])
 
-    # Subject-level inference (zero epoch pseudoreplication)
+    # Independent subject-level inference (zero epoch pseudoreplication)
     rho_age, p_age = spearmanr(df6_bio["Age"], df6_bio["Beta_Wake_Raw"], nan_policy="omit")
     n3_w_subj = df6_bio["WithinNight_N3_minus_W_Raw"].dropna().values
     t_n3w, pt_n3w = ttest_1samp(n3_w_subj, 0.0)
@@ -120,11 +133,22 @@ def main():
 
     verified = {
         "biophysics": {
-            "bnci2014001": {"n_subjects": 9, "n_epochs": 5184, "failed_fits": 0, "median_beta": mi_beta, "median_r2": mi_r2, "median_subband_grad": mi_grad},
+            "bnci2014001": {
+                "n_subjects": 9,
+                "n_epochs": 5184,
+                "specparam_freq_range_hz": [2.0, 40.0],
+                "subband_grad_definition": "beta(20-40 Hz) - beta(2-8 Hz)",
+                "solver_exceptions": 0,
+                "median_beta": mi_beta,
+                "median_r2": mi_r2,
+                "median_subband_grad": mi_grad,
+            },
             "sleepedf_n78": {
                 "n_subjects": 78,
                 "n_epochs": int(df5_bio["Count"].sum()),
-                "failed_fits": 0,
+                "specparam_freq_range_hz": [1.5, 45.0],
+                "subband_grad_definition": "beta(20-45 Hz) - beta(1.5-8 Hz)",
+                "solver_exceptions": 0,
                 "nrem_rho_beta_pooled_descriptive": nrem_rho_b,
                 "nrem_rho_deltabeta_pooled_descriptive": nrem_rho_db,
                 "subject_level_n3_minus_w": {
@@ -151,6 +175,7 @@ def main():
                 "within_night_n3_w_eq": float(df6_bio["WithinNight_N3_minus_W_Eq"].mean()),
             },
         },
+        "holm_family_size": len(comparisons),
         "ml_comparisons": [
             {"label": lbl, "category": cat, **stats} for lbl, cat, stats in comparisons
         ],
@@ -162,10 +187,9 @@ def main():
     }
     (AUDIT_DIR / "audit_stats_verified.json").write_text(json.dumps(verified, indent=2) + "\n", encoding="utf-8")
 
-    # Styling
     plt.rcParams.update({
         "font.size": 10,
-        "axes.titlesize": 10.8,
+        "axes.titlesize": 10.6,
         "axes.labelsize": 9.8,
         "axes.spines.top": False,
         "axes.spines.right": False,
@@ -173,10 +197,9 @@ def main():
         "axes.facecolor": "white",
     })
 
-    # Figure 1: Biophysical Signatures across 105,132 Epochs
+    # Figure 1: Verified Spectral Signatures across Committed Datasets Only (105,132 Epochs)
     fig, axes = plt.subplots(1, 3, figsize=(16.8, 5.0))
 
-    # Panel A: Sleep-EDF N=78 Arousal/Sleep Curve (Beta & Causal Delta-Beta)
     x_st = np.arange(len(df5_bio))
     axes[0].errorbar(
         x_st, df5_bio["Beta_Mean"], yerr=df5_bio["Beta_SD"],
@@ -196,34 +219,31 @@ def main():
     axes[0].legend(frameon=False, fontsize=8.5, loc="upper left")
     axes[0].grid(alpha=0.25)
 
-    # Panel B: Honest Cross-State & Cross-Cohort Sub-Band Gradient (No Cherry-Picked Band)
+    # Panel B: Committed datasets only — Sleep-EDF stages (20-45 vs 1.5-8) + BNCI MI (20-40 vs 2-8)
     grad_vals = df5_bio["SubbandGrad_Mean"].values
     bar_cols = ["#DC2626" if v < 0 else "#0284C7" for v in grad_vals]
-    # Show Sleep-EDF (W..REM), BNCI MI (20-45 vs 1.5-8 Hz), and LEMON Rest (prior IRASA gamma-delta)
-    all_grads = np.append(grad_vals, [mi_grad, 4.82])
-    all_cols = bar_cols + ["#059669", "#64748B"]
-    all_lbls = list(df5_bio["Stage"]) + ["BNCI\nMI (N=9)", "LEMON*\nRest"]
+    all_grads = np.append(grad_vals, mi_grad)
+    all_cols = bar_cols + ["#059669"]
+    all_lbls = list(df5_bio["Stage"]) + ["BNCI MI*\n(N=9)"]
     x_b = np.arange(len(all_grads))
     axes[1].axhline(0.0, color="#111827", linewidth=1.0)
-    bars = axes[1].bar(x_b, all_grads, color=all_cols, width=0.62, edgecolor="#1F2937", linewidth=0.5)
-    bars[-1].set_hatch("//")
-    bars[-1].set_alpha(0.75)
+    axes[1].bar(x_b, all_grads, color=all_cols, width=0.60, edgecolor="#1F2937", linewidth=0.5)
     for xi, gv in zip(x_b, all_grads):
         va = "bottom" if gv >= 0 else "top"
-        off = 0.12 if gv >= 0 else -0.12
-        axes[1].text(xi, gv + off, f"{gv:+.2f}", ha="center", va=va, fontsize=8.2, fontweight="bold")
+        off = 0.08 if gv >= 0 else -0.08
+        axes[1].text(xi, gv + off, f"{gv:+.2f}", ha="center", va=va, fontsize=8.5, fontweight="bold")
     axes[1].set_xticks(x_b)
-    axes[1].set_xticklabels(all_lbls, fontsize=8.5)
-    axes[1].set_ylim(-2.1, 5.65)
-    axes[1].set_ylabel(r"High-minus-Low Sub-Band Gradient")
-    axes[1].set_title("B. Sub-Band Gradient Across State & Cohort\n(Varies Strongly by Montage, EMG & State)")
+    axes[1].set_xticklabels(all_lbls, fontsize=8.8)
+    axes[1].set_ylim(-1.95, 3.15)
+    axes[1].set_ylabel("High-minus-Low Sub-Band Gradient")
+    axes[1].set_title("B. Sub-Band Gradient Across State & Task\n(Committed Cohorts Only)")
     axes[1].text(
-        0.02, 0.96, "*LEMON (+4.82): prior IRASA γ−δ (N=195);\n others: OLS (20–45) − (1.5–8 Hz)",
-        transform=axes[1].transAxes, va="top", ha="left", fontsize=7.6, color="#374151",
+        0.02, 0.96,
+        "Sleep-EDF (W–REM): (20–45) − (1.5–8 Hz), 2 ch\n*BNCI MI (N=9): (20–40) − (2–8 Hz), 22 ch",
+        transform=axes[1].transAxes, va="top", ha="left", fontsize=7.8, color="#374151",
     )
     axes[1].grid(axis="y", alpha=0.25)
 
-    # Panel C: Chronological Age vs Static Waking Beta (Raw vs Bounded H_eq)
     sd_raw = float(df6_bio["Beta_Wake_Raw"].std())
     sd_eq = float(df6_bio["Beta_Wake_Eq"].std())
     b_ref = float(df6_bio[df6_bio["Split"] == "Young_Train"]["Beta_Wake_Raw"].median())
@@ -241,16 +261,16 @@ def main():
     fig.savefig(FIG_DIR / "fig1_biophysical_signatures.png", dpi=300, bbox_inches="tight")
     plt.close(fig)
 
-    # Figure 2: 6-Run ML Decoding Audit Forest Plot (Effect Sizes + 95% CI + Holm-Bonferroni)
+    # Figure 2: Complete 23-Comparison Forest Plot (All Arms + Permuted Controls + Holm-Bonferroni)
     fig, (ax_l, ax_r) = plt.subplots(
-        1, 2, figsize=(16.5, 7.4), gridspec_kw={"width_ratios": [3.4, 1.15]},
+        1, 2, figsize=(17.0, 9.6), gridspec_kw={"width_ratios": [3.5, 1.15]},
     )
     cat_colors = {
         "Late FiLM": "#2563EB",
+        "Permuted Ctrl": "#0F766E",
         "Erasure": "#7C3AED",
         "Input Filter": "#D97706",
         "Clock Control": "#6B7280",
-        "Clock Effect": "#059669",
     }
 
     y_pos = np.arange(len(comparisons))[::-1]
@@ -260,29 +280,28 @@ def main():
         ax_l.errorbar(
             st["delta"], y,
             xerr=[[st["delta"] - st["ci95_lo"]], [st["ci95_hi"] - st["delta"]]],
-            fmt="o", color=c, ecolor=c, elinewidth=2.0, capsize=3.5, markersize=6.5,
+            fmt="o", color=c, ecolor=c, elinewidth=1.9, capsize=3.2, markersize=6.0,
         )
         tag = "Holm*" if st["p_t_holm"] < 0.05 else ("nom." if st["p_t"] < 0.05 else "n.s.")
         ax_l.text(
             0.095, y,
             f"{st['delta']:+.4f} ({st['wins']}/{st['n']}, p={st['p_t']:.4f}, pH={st['p_t_holm']:.3f} {tag})",
-            va="center", ha="left", fontsize=8.0, family="monospace", color="#111827",
+            va="center", ha="left", fontsize=7.9, family="monospace", color="#111827",
         )
 
     ax_l.set_yticks(y_pos)
-    ax_l.set_yticklabels([c[0] for c in comparisons], fontsize=8.8)
-    ax_l.set_xlim(-0.125, 0.295)
+    ax_l.set_yticklabels([c[0] for c in comparisons], fontsize=8.4)
+    ax_l.set_xlim(-0.125, 0.305)
     ax_l.set_xlabel(r"Paired $\Delta$ Score (BalAcc for MI Runs 1–3; Macro-F1 for Sleep Runs 4–6) with 95% CI")
-    ax_l.set_title("A. 6-Run Cross-Subject ML Audit (Nominal p & 15-Test Holm-Bonferroni pH)")
+    ax_l.set_title("A. Complete 23-Comparison ML Audit (Nominal p & 23-Test Holm-Bonferroni pH)\n(*clock = night_progress over label-trimmed ±30 min sleep window)")
     ax_l.grid(axis="x", alpha=0.25)
 
     handles = [
         plt.Line2D([0], [0], marker="o", color=col, linestyle="-", linewidth=2, label=cat)
         for cat, col in cat_colors.items()
     ]
-    ax_l.legend(handles=handles, frameon=False, loc="lower left", fontsize=8.4)
+    ax_l.legend(handles=handles, frameon=False, loc="lower left", fontsize=8.2)
 
-    # Right panel: Run 6 test-only EpochWhiten ablation vs Raw_Base & SubjEq_TestOnly
     r6_arms = ["Raw_Base\n(Young->Elderly)", "SubjEq_TestOnly\n(Static H_eq)", "EpochWhiten\n(Test-Only OOD)"]
     r6_means = [
         df6_sub["Raw_Base_F1"].mean(),
@@ -310,9 +329,9 @@ def main():
     fig.savefig(FIG_DIR / "fig2_ml_audit_forest.png", dpi=300, bbox_inches="tight")
     plt.close(fig)
 
-    print("Holm-Bonferroni adjusted summary:")
+    print(f"23-Test Holm-Bonferroni summary:")
     for lbl, _, st in comparisons:
-        print(f"  {lbl:<52} delta={st['delta']:+.4f}  p_t={st['p_t']:.4g}  p_t_holm={st['p_t_holm']:.4g}  p_w={st['p_w']:.4g}")
+        print(f"  {lbl:<56} d={st['delta']:+.4f} ({st['wins']}/{st['n']}) p_t={st['p_t']:.4g} pH_t={st['p_t_holm']:.4g} p_w={st['p_w']:.4g} pH_w={st['p_w_holm']:.4g}")
     print("Generated paper_audit/audit_stats_verified.json and both 300-DPI figures cleanly.")
 
 

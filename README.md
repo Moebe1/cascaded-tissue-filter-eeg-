@@ -4,7 +4,7 @@
 [![Live Interactive Demo](https://img.shields.io/badge/Live_Demo-Launch_Workbench-10b981?style=flat)](https://moebe1.github.io/cascaded-tissue-filter-eeg-/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-38bdf8?style=flat)](LICENSE)
 
-**Dr. Syed Mohsin Parwez** · Independent Researcher · ORCID: [0009-0004-6318-0309](https://orcid.org/0009-0004-6318-0309)
+**Syed Mohsin Parwez** · Independent Researcher · ORCID: [0009-0004-6318-0309](https://orcid.org/0009-0004-6318-0309)
 
 > **Try the Live Browser Workbench (Zero Installation):** [**https://moebe1.github.io/cascaded-tissue-filter-eeg-/**](https://moebe1.github.io/cascaded-tissue-filter-eeg-/)  
 > Replay an 8.1-hour human sleep night (`972` real Sleep-EDF epochs, causal NREM Spearman $\rho = +0.795$), experiment with live $1/f^\beta$ & `7–16 Hz` peak-exclusion sliders, or analyze your own CSV EEG recording locally in the browser.
@@ -17,7 +17,7 @@ Scalp EEG power spectra exhibit a broadband aperiodic component $P(f) \propto f^
 
 This repository brings together three reproducible deliverables:
 
-1. **6-Run Empirical Spectral & ML Decoding Audit ([`paper_audit/MANUSCRIPT_NOTE.md`](paper_audit/MANUSCRIPT_NOTE.md)):** Evaluates `105,132` unique EEG epochs (`BNCI2014001` motor imagery $N=9$ and full `Sleep-EDF Cassette` $N=78$, ages `25–101`) across three decoder families (`frozen CBraMod`, `EEGNet`, single-epoch `SleepCNN`), with independent subject-level inference and 15-test Holm–Bonferroni multiple-testing control.
+1. **6-Run Empirical Spectral & ML Decoding Audit ([`paper_audit/MANUSCRIPT_NOTE.md`](paper_audit/MANUSCRIPT_NOTE.md)):** Evaluates `105,132` unique EEG epochs (`BNCI2014001` motor imagery $N=9$ and full `Sleep-EDF Cassette` $N=78$, ages `25–101`) across three decoder families (`frozen CBraMod`, `EEGNet`, single-epoch `SleepCNN`), with independent subject-level inference and complete **23-test Holm–Bonferroni** multiple-testing control.
 2. **Real-Time Causal EEG Monitor (`pip`-installable, [`aperiodic_monitor/`](aperiodic_monitor/README.md)):** A lightweight `numpy` + `scipy` Python library and interactive HTML workbench (`< 0.5 ms/window`, BrainFlow-compatible) tracking causal waking-baseline-referenced $\Delta\beta$ and high-minus-low sub-band slope curvature with zero future lookahead.
 3. **Zero-Install Web Demo ([`docs/index.html`](docs/index.html) → [Live Site](https://moebe1.github.io/cascaded-tissue-filter-eeg-/)):** A standalone browser port with an embedded radix-2 Welch DSP engine so anyone can explore real Sleep-EDF replay, live physics sliders, and local CSV analysis without installing Python.
 
@@ -25,30 +25,31 @@ This repository brings together three reproducible deliverables:
 
 ## Key Empirical Findings (105,132 Epochs)
 
-### 1. Spectral Signatures Across Sleep, Aging, and Cohorts (`0` Failed Fits)
+### 1. Spectral Signatures Across Sleep, Aging, and Tasks (Committed Cohorts Only)
 
 ![Biophysical Signatures Across 105,132 Epochs](paper_audit/figures/fig1_biophysical_signatures.png)
 
-- **Within-Subject Sleep Steepening (`Sleep-EDF`, $N=78$, `99,948` epochs):** `0` failed `specparam` fits; broadband $\beta$ steepened from Wake to N3 in **`69/69` subjects** who reached Stage N3 (mean $\Delta\beta_{\text{N3}-\text{W}} = +1.405 \pm 0.315$, $t(68) = 37.03$, $p = 8.4 \times 10^{-47}$; descriptive pooled NREM rank correlation $\rho_\beta = +0.798$, causal $\rho_{\Delta\beta} = +0.757$).
+- **Within-Subject Sleep Steepening (`Sleep-EDF`, $N=78$, `99,948` epochs, `1.5–45 Hz`):** `specparam` converged with `0` solver exceptions (median $R^2 = 0.970$, Wake median $R^2 = 0.866$); broadband $\beta$ steepened from Wake to N3 in **`69/69` subjects** who reached Stage N3 (mean $\Delta\beta_{\text{N3}-\text{W}} = +1.405 \pm 0.315$, $t(68) = 37.03$, $p = 8.4 \times 10^{-47}$; descriptive pooled NREM rank correlation $\rho_\beta = +0.798$, causal $\rho_{\Delta\beta} = +0.757$).
 - **Lifespan Flattening (`Ages 25–101`, $N=78$):** Static waking $\hat{\beta}_{\text{wake}}$ flattened significantly with chronological age (**$\rho = -0.4067$, $p = 2.20 \times 10^{-4}$**; Young `<65` mean `0.834` vs. Elderly `≥65` mean `0.520`).
-- **Montage-, EMG-, and State-Dependent Sub-Band Gradient (No Universal Constant Band):** High-minus-low sub-band gradient varied sharply across cohorts and states—from **`-1.322`** (`Sleep-EDF` Wake, frontal EMG) and **`-0.933`** (`N3`) to **`+0.459`** (`REM`), **`+2.273`** (`BNCI2014001` 22-ch motor imagery), and **`+4.82 ± 0.76`** (prior resting `LEMON` IRASA, $N=195$)—demonstrating that no single fixed tissue-filter band generalizes across recording montages and arousal states.
+- **State- and Task-Dependent Sub-Band Gradient Sign Flips:** High-minus-low sub-band gradient inverted sign sharply across arousal states and tasks—from **`-1.322`** (`Sleep-EDF` Wake, `20–45` minus `1.5–8 Hz`, 2 ch) and **`-0.933`** (`N3`) to **`+0.459`** (`REM`) and **`+2.273`** (`BNCI2014001` motor imagery, `20–40` minus `2–8 Hz`, 22 ch, `0` solver exceptions, median $R^2 = 0.973$).
 
-### 2. Six-Run Downstream ML Audit (15-Test Holm–Bonferroni Controlled)
+### 2. Six-Run Downstream ML Audit (Complete 23-Test Holm–Bonferroni Family)
 
 ![Six-Run Cross-Subject ML Audit Forest Plot](paper_audit/figures/fig2_ml_audit_forest.png)
 
-| Run | Intervention Family | Dataset ($N$) & Backbone | Key Comparison | $\Delta$ Score (Wins) | Paired $p_t$ | 15-Test $p_{\text{Holm}}$ | Outcome |
-| :--- | :--- | :--- | :--- | :---: | :---: | :---: | :--- |
-| **#1** | Late FiLM / Whiten | `BNCI2014001` ($N=9$), Frozen `CBraMod` | `FiLM_Full` vs `Base` | `+0.0033` (`7/9`) | `0.4900` | `1.000` | Null (frozen FM near `0.25` chance) |
-| **#2** | Late FiLM | `BNCI2014001` ($N=9$), `EEGNet` | `FiLM` vs `Base` (`0.570`) | **`-0.0708` (`0/9`)** | `0.0047` | `0.061` | Strong nominal harm (`0/9` subjects; `CBraMod_FT` halted after S01 canary) |
-| **#3** | Subspace Erasure | `BNCI2014001` ($N=9$), `EEGNet` | `BioGRL` / `ApErase` | `-0.0049` / `-0.0106` | `0.6504` / `0.0381` | `1.000` / `0.381` | Null / n.s. after Holm (held-out $\beta$ $R^2 = -9.90$) |
-| **#4** | Late FiLM (+Clock) | `Sleep-EDF` ($N=30$), `SleepCNN` / `CBraMod` | `FiLM_Rel` vs `Base` | `+0.0221` (`20/30`) | `0.0136` | `0.150` | Confounded by `night_progress` (`CBraMod` $p=0.5334$) |
-| **#5** | Clock Ablation | `Sleep-EDF` ($N=78$), `SleepCNN` | `PureSpec` (no clock) vs `Base` | `-0.0091` (`30/78`) | `0.2550` (`p_W=0.038`) | `1.000` | No gain without clock (`RelFull` vs `PureSpec`: `+0.0193`, $p_W=0.0014$) |
-| **#6** | Input Inverse Filter (0 params) | `Sleep-EDF` Young `<65` → Elderly `≥65` ($N=36$), `SleepCNN` (5 seeds) | `SubjEq_TestOnly` / `TrainTest` vs `Raw` | **`-0.0648`** / **`-0.0494`** (`0/5` seeds) | `3.9e-5` / `5.8e-8` ($N=36$) | **`0.0005`** / **`8.7e-7`** | **Harmful after Holm** (`TestOnly` ≈ `ShuffledCtrl`, $p=0.9206$) |
+| Run | Dataset ($N$) & Backbone | Contrast | $\Delta$ Score (Wins) | Paired $p_t$ | 23-Test $p_{\text{Holm}}$ | Outcome |
+| :--- | :--- | :--- | :---: | :---: | :---: | :--- |
+| **#1** | `BNCI2014001` ($N=9$), Frozen `CBraMod` | `FiLM_Full` vs `Base` / vs `Permuted` | `+0.0033` (`7/9`) / `+0.0178` (`8/9`) | `0.4900` / `0.0200` | `1.000` / `0.340` | Null vs. `Base`; nominal vs. `Permuted` n.s. after Holm |
+| **#2** | `BNCI2014001` ($N=9$), `EEGNet` | `FiLM` vs `Base` (`0.570`) | **`-0.0708` (`0/9`)** | `0.0047` | `0.094` | Strong nominal harm (`0/9` subjects; `CBraMod_FT` halted after S01 canary) |
+| **#3** | `BNCI2014001` ($N=9$), `EEGNet` | `BioGRL` / `ApErase` | `-0.0049` / `-0.0106` | `0.6504` / `0.0381` | `1.000` / `0.609` | Null / n.s. after Holm (held-out $\beta$ $R^2 = -9.90$) |
+| **#4** | `Sleep-EDF` ($N=30$), `SleepCNN` | `FiLM_Rel`\* vs `Base` / vs `Permuted` | `+0.0221` / **`+0.0306`** | `0.0136` / `0.0018` | `0.246` / **`0.037`** | Included label-trimmed `night_progress`; failed to replicate at $N=78$ |
+| **#5** | `Sleep-EDF` ($N=78$), `SleepCNN` | `PureSpec` / `ClockOnly`\* / `RelFull`\* vs `Base` | `-0.0091` / `+0.0039` / `+0.0102` | `0.2550` / `0.4918` / `0.0944` | `1.000` / `1.000` / `1.000` | Run #4 gain did not replicate (`RelFull` vs `Permuted`: `+0.0114`, $p_{\text{Holm}}=1.000$) |
+| **#6** | `Sleep-EDF` Young→Elderly ($N=36$), `SleepCNN` (5 seeds) | `SubjEq_TestOnly` / `TrainTest` vs `Raw` | **`-0.0648`** / **`-0.0494`** (`0/5` seeds) | `3.9e-5` / `5.8e-8` ($N=36$) | **`0.0009`** / **`1.3e-6`** | **Harmful after Holm** (`TestOnly` ≈ `ShuffledCtrl`, $p=0.9206$) |
 
-*Scope notes:* Across all 15 primary ML comparisons, **zero positive interventions** survive 15-test Holm–Bonferroni correction; only Run #6's static equalization arms remain significant (both harmful, paired $t$-tests across $N=36$ held-out elderly subjects, 5-seed averaged). Stripping single-epoch $1/f$ slope at inference (`EpochWhiten_Ctrl`, evaluated **test-only** on raw-trained `SleepCNN` weights, not retrained from scratch) dropped Macro-F1 from `0.5794 → 0.2393`, showing inference-time sensitivity of raw-trained sleep CNNs to broadband spectral tilt.
+*\*`night_progress` in Runs #4–#5 was computed over nights trimmed to $\pm 30\text{ min}$ around the first and last non-Wake sleep-stage labels (disclosed in [`MANUSCRIPT_NOTE.md`](paper_audit/MANUSCRIPT_NOTE.md)).*  
+*Scope notes:* Across all **23** paired comparisons, **zero interventions outperformed raw-waveform baselines** under 23-test Holm–Bonferroni correction. Stripping single-epoch $1/f$ slope at inference (`EpochWhiten_Ctrl`, evaluated **test-only** on raw-trained `SleepCNN` weights, not retrained from scratch) dropped Macro-F1 from `0.5794 → 0.2393`.
 
-See [`paper_audit/MANUSCRIPT_NOTE.md`](paper_audit/MANUSCRIPT_NOTE.md) for the full write-up and [`sprint_outputs/README.md`](sprint_outputs/README.md) for the per-run postmortem and raw CSV/JSON logs.
+See [`paper_audit/MANUSCRIPT_NOTE.md`](paper_audit/MANUSCRIPT_NOTE.md) for the complete note and [`sprint_outputs/README.md`](sprint_outputs/README.md) for per-run logs and saved CSV/JSON artifacts.
 
 ---
 
@@ -87,7 +88,7 @@ with BrainFlowSource(board="muse_2", window_sec=4.0, step_sec=1.0) as src:
 
 ### Reproduce Audit Figures & Tests
 ```bash
-# Recompute verified paired + Holm-Bonferroni stats & regenerate 300-DPI Figs. 1–2
+# Recompute verified paired + 23-test Holm-Bonferroni stats & regenerate 300-DPI Figs. 1–2
 python paper_audit/generate_audit_figures.py
 
 # Run aperiodic_monitor unit & integration tests
@@ -103,21 +104,21 @@ cascaded-tissue-filter-eeg-/
 ├── README.md                          # Project overview (this file)
 ├── CITATION.cff                       # Citation metadata (Zenodo Concept DOI)
 ├── LICENSE                            # MIT License
+├── requirements.txt                   # Audit & notebook dependencies
 ├── docs/                              # Hosted GitHub Pages zero-install web demo
 │   ├── index.html                     # Self-contained interactive EEG workbench
 │   └── .nojekyll
 ├── paper_audit/                       # Publication-ready empirical audit
 │   ├── MANUSCRIPT_NOTE.md             # Workshop / preprint short manuscript
-│   ├── generate_audit_figures.py      # Reproducible stats, Holm correction & 300-DPI figures
+│   ├── generate_audit_figures.py      # Reproducible stats, 23-test Holm correction & 300-DPI figures
 │   ├── audit_stats_verified.json      # Verified paired statistics, 95% CIs & p_Holm
-│   └── figures/                       # Fig. 1 (spectral signatures) & Fig. 2 (6-run ML forest plot)
+│   └── figures/                       # Fig. 1 (spectral signatures) & Fig. 2 (23-comparison ML forest plot)
 ├── aperiodic_monitor/                 # pip-installable real-time causal EEG package
 │   ├── pyproject.toml
 │   ├── README.md
 │   ├── src/aperiodic_monitor/         # Estimator, causal tracker, BrainFlow, workbench server
-│   └── tests/                         # Unit & integration tests (10/10 passing)
+│   └── tests/                         # Unit & integration tests
 ├── sprint_outputs/                    # Complete 6-run postmortem, CSVs, JSONs, plots
-├── analysis_lemon_full.py             # Legacy LEMON resting-state EEG validation pipeline (N=195, 383 recordings)
 └── run*_*.ipynb / run_sprint_colab.py # Reproducible experiment notebooks & Colab runner
 ```
 
@@ -137,6 +138,10 @@ If you use this software, audit, or interactive workbench, please cite:
   url={https://github.com/Moebe1/cascaded-tissue-filter-eeg-}
 }
 ```
+
+## AI Assistance Disclosure
+
+Large language model coding and editing assistants (Google Antigravity / Gemini and Claude) assisted with experiment orchestration scripts, code refactoring, visualization generation, and prose editing. All scientific decisions, verification against raw CSV/JSON artifacts, statistical interpretations, and final conclusions are the sole responsibility of the author.
 
 ## License
 
