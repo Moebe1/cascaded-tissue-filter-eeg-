@@ -1,0 +1,52 @@
+{
+  "stages": {
+    "stage0_preflight": {
+      "status": "done",
+      "timestamp": "2026-12-15T05:35:12",
+      "metrics": {
+        "specparam_beta": 1.5,
+        "device": "cuda",
+        "gpu_name": "Tesla T4"
+      }
+    },
+    "stage1_dataset": {
+      "status": "done",
+      "timestamp": "2026-12-15T05:42:57",
+      "metrics": {
+        "n_epochs": 99948,
+        "n_subjects": 78,
+        "n_young": 42,
+        "n_elderly": 36
+      }
+    },
+    "stage2_equalization": {
+      "status": "done",
+      "timestamp": "2026-12-15T05:45:25",
+      "metrics": {
+        "beta_ref": 0.848972115086382,
+        "rho_age_beta": -0.4066612315268741,
+        "sd_raw": 0.340546530639764,
+        "sd_eq": 0.015737328835922635
+      }
+    },
+    "stage3_domain_shift": {
+      "status": "done",
+      "timestamp": "2026-12-15T05:50:47",
+      "metrics": {
+        "n_elderly": 36,
+        "raw_f1": 0.5794361920887686,
+        "eq_test_f1": 0.5146856934724016,
+        "eq_traintest_f1": 0.5299944421327792
+      }
+    },
+    "stage4_stats": {
+      "status": "done",
+      "timestamp": "2026-12-15T05:51:31",
+      "metrics": {
+        "plot_path": "/content/aperiodic_cbramod_sprint/outputs/run6_domain_shift_summary_52eabb61.png",
+        "n_elderly": 36
+      }
+    }
+  },
+  "updated_at": "2026-12-15T05:51:31"
+}

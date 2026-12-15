@@ -1,0 +1,15 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+build/
+dist/
+.pytest_cache/
+.venv/
+
+# macOS
+.DS_Store
+
+# Large binary replay caches (kept locally for offline demos)
+sprint_outputs/*.npz

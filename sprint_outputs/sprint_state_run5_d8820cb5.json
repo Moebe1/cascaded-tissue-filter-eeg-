@@ -1,0 +1,52 @@
+{
+  "stages": {
+    "stage0_preflight": {
+      "status": "done",
+      "timestamp": "2026-12-14T15:41:05",
+      "metrics": {
+        "specparam_beta": 1.5,
+        "device": "cuda",
+        "gpu_name": "Tesla T4"
+      }
+    },
+    "stage1_dataset": {
+      "status": "done",
+      "timestamp": "2026-12-14T15:54:40",
+      "metrics": {
+        "n_epochs": 99948,
+        "n_subjects": 78,
+        "p50_uv": 5.52636194229126
+      }
+    },
+    "stage2_biophysical": {
+      "status": "done",
+      "timestamp": "2026-12-14T16:18:27",
+      "metrics": {
+        "median_r2": 0.9697698354721069,
+        "nrem_rho_beta": 0.7978954368776654,
+        "nrem_rho_deltabeta": 0.757448690253544
+      }
+    },
+    "stage3_sleepcnn": {
+      "status": "done",
+      "timestamp": "2026-12-14T16:37:06",
+      "metrics": {
+        "n_subjects": 78,
+        "base_f1": 0.6322817262268766,
+        "clock_f1": 0.6361441689301603,
+        "purespec_f1": 0.6231621902212492,
+        "relfull_f1": 0.642496234174206,
+        "perm_f1": 0.6311369043582931
+      }
+    },
+    "stage4_stats": {
+      "status": "done",
+      "timestamp": "2026-12-14T16:37:08",
+      "metrics": {
+        "plot_path": "/content/aperiodic_cbramod_sprint/outputs/run5_sleep_summary_d8820cb5.png",
+        "n_subjects": 78
+      }
+    }
+  },
+  "updated_at": "2026-12-14T16:37:08"
+}

@@ -1,0 +1,655 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Aperiodic-CBraMod Sprint — Live Telemetry Dashboard</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #0b101b;
+      --surface: #121a2b;
+      --surface-alt: #182238;
+      --border: #273554;
+      --text: #e6edf7;
+      --muted: #93a4c3;
+      --accent: #38bdf8;
+      --green: #10b981;
+      --amber: #f59e0b;
+      --red: #ef4444;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      --sans: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+
+    @property --value {
+      syntax: "<number>";
+      inherits: true;
+      initial-value: 0;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      font-family: var(--sans);
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+      padding-block: 1.25rem 3rem;
+      padding-inline: clamp(1rem, 3vw, 2.5rem);
+    }
+
+    .container {
+      max-inline-size: 1380px;
+      margin-inline: auto;
+      display: grid;
+      gap: 1.25rem;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding-block: 1rem 1.15rem;
+      padding-inline: 1.2rem;
+      min-inline-size: 0;
+    }
+
+    .header-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: safe center;
+      justify-content: space-between;
+      gap: 1rem;
+    }
+
+    .title-group {
+      display: flex;
+      align-items: safe center;
+      gap: 1rem;
+      min-inline-size: 0;
+    }
+
+    .title-group h1 {
+      margin: 0;
+      font-size: clamp(1.1rem, 2.2vw, 1.45rem);
+      font-weight: 700;
+      letter-spacing: -0.01em;
+    }
+
+    .subtitle {
+      color: var(--muted);
+      font-size: 0.875rem;
+      margin-block-start: 0.15rem;
+    }
+
+    .meta-pills {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: safe center;
+      gap: 0.55rem;
+    }
+
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+      padding-block: 0.3rem;
+      padding-inline: 0.7rem;
+      border-radius: 999px;
+      font-size: 0.8rem;
+      font-weight: 600;
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      font-variant-numeric: tabular-nums;
+      text-decoration: none;
+      color: var(--text);
+    }
+
+    .pill.status-RUNNING, .pill.status-PROVISIONING { border-color: var(--accent); color: var(--accent); }
+    .pill.status-COMPLETED, .pill.status-READY { border-color: var(--green); color: var(--green); }
+    .pill.status-ERROR, .pill.status-BLOCKED { border-color: var(--red); color: var(--red); }
+    .pill.status-INITIALIZING, .pill.status-PAUSED { border-color: var(--amber); color: var(--amber); }
+
+    button.pill {
+      cursor: pointer;
+    }
+    button.pill:hover {
+      border-color: var(--accent);
+    }
+
+    /* Progress Ring */
+    .progress-ring-wrapper {
+      --size: 64px;
+      --thickness: 7px;
+      position: relative;
+      display: grid;
+      place-items: center;
+      inline-size: var(--size);
+      block-size: var(--size);
+      flex-shrink: 0;
+    }
+
+    progress.progress-ring {
+      --fill-color: var(--accent);
+      --track-color: var(--surface-alt);
+      --value: attr(value type(<number>));
+      appearance: none;
+      -webkit-appearance: none;
+      inline-size: var(--size);
+      block-size: var(--size);
+      border-radius: 50%;
+      border: var(--thickness) solid transparent;
+      background: conic-gradient(
+        var(--fill-color) calc(var(--value) * 1%),
+        var(--track-color) 0
+      );
+      background-origin: border-box;
+      background-clip: border-area;
+      transition: --value 0s ease-in-out;
+    }
+
+    @media (prefers-reduced-motion: no-preference) {
+      progress.progress-ring {
+        transition-duration: 0.4s;
+      }
+    }
+
+    progress.progress-ring::-webkit-progress-bar,
+    progress.progress-ring::-webkit-progress-value,
+    progress.progress-ring::-moz-progress-bar {
+      background: transparent;
+      border: 0;
+    }
+
+    progress.progress-ring[value="100"] {
+      --fill-color: var(--green);
+    }
+
+    @supports not (background-clip: border-area) {
+      progress.progress-ring {
+        mask-image: radial-gradient(
+          transparent calc(50% - var(--thickness)),
+          black calc(50% - var(--thickness) + 0.5px)
+        );
+        border: 0;
+      }
+    }
+
+    .progress-ring-content {
+      position: absolute;
+      font-size: 0.8rem;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Banner */
+    .banner {
+      border-inline-start: 4px solid var(--accent);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: safe center;
+      gap: 0.75rem;
+    }
+    .banner.level-success { border-inline-start-color: var(--green); }
+    .banner.level-warn { border-inline-start-color: var(--amber); }
+    .banner.level-error { border-inline-start-color: var(--red); }
+
+    .banner-title {
+      font-weight: 700;
+      font-size: 0.98rem;
+    }
+    .banner-detail {
+      color: var(--muted);
+      font-size: 0.875rem;
+      margin-block-start: 0.15rem;
+    }
+
+    /* Stage Grid */
+    .stage-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+      gap: 0.75rem;
+    }
+
+    .stage-card {
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding-block: 0.75rem;
+      padding-inline: 0.85rem;
+      display: grid;
+      gap: 0.35rem;
+      align-content: start;
+    }
+
+    .stage-card.done { border-color: color-mix(in srgb, var(--green) 55%, var(--border)); }
+    .stage-card.running { border-color: var(--accent); }
+    .stage-card.error { border-color: var(--red); }
+
+    .stage-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 0.4rem;
+      font-size: 0.82rem;
+      font-weight: 700;
+    }
+
+    .badge {
+      font-size: 0.7rem;
+      padding-block: 0.12rem;
+      padding-inline: 0.45rem;
+      border-radius: 999px;
+      text-transform: uppercase;
+      font-weight: 700;
+      background: rgba(148, 163, 184, 0.14);
+      color: var(--muted);
+    }
+    .badge.done { background: rgba(16, 185, 129, 0.18); color: var(--green); }
+    .badge.running { background: rgba(56, 189, 248, 0.18); color: var(--accent); }
+    .badge.error { background: rgba(239, 68, 68, 0.2); color: var(--red); }
+
+    .stage-metrics {
+      font-family: var(--mono);
+      font-size: 0.75rem;
+      color: var(--muted);
+      word-break: break-word;
+    }
+
+    /* Two-column layout */
+    .split-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(360px, 1fr));
+      gap: 1.25rem;
+    }
+
+    h2 {
+      margin-block: 0 0.75rem;
+      font-size: 1rem;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.5rem;
+    }
+
+    /* Responsive Tables */
+    .table-scroll {
+      overflow-x: auto;
+      max-inline-size: 100%;
+    }
+
+    table {
+      inline-size: 100%;
+      border-collapse: collapse;
+      font-size: 0.84rem;
+      font-variant-numeric: tabular-nums;
+    }
+
+    th, td {
+      text-align: start;
+      padding-block: 0.52rem;
+      padding-inline: 0.6rem;
+      border-block-end: 1px solid var(--border);
+      white-space: nowrap;
+    }
+
+    th {
+      color: var(--muted);
+      font-weight: 600;
+      font-size: 0.78rem;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+    }
+
+    tbody tr:hover {
+      background: rgba(255, 255, 255, 0.03);
+    }
+
+    .pos { color: var(--green); font-weight: 600; }
+    .neg { color: var(--red); font-weight: 600; }
+    .muted { color: var(--muted); }
+
+    /* Plot + Logs */
+    .plot-box img {
+      display: block;
+      inline-size: 100%;
+      block-size: auto;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: #fff;
+    }
+
+    .log-box {
+      font-family: var(--mono);
+      font-size: 0.78rem;
+      background: #070b13;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 0.85rem;
+      max-block-size: 320px;
+      overflow-y: auto;
+      white-space: pre-wrap;
+      word-break: break-word;
+      color: #cbd5e1;
+    }
+  </style>
+</head>
+<body>
+  <main class="container">
+    <section class="card header-bar">
+      <div class="title-group">
+        <div class="progress-ring-wrapper">
+          <progress id="sprint-ring" class="progress-ring" max="100" value="0" aria-label="Sprint progress"></progress>
+          <span id="ring-pct" class="progress-ring-content">0%</span>
+        </div>
+        <div>
+          <h1>Aperiodic-Conditioned CBraMod Sprint</h1>
+          <div id="current-stage" class="subtitle">Initializing...</div>
+        </div>
+      </div>
+
+      <div class="meta-pills">
+        <span id="status-pill" class="pill status-INITIALIZING">INITIALIZING</span>
+        <span id="gpu-pill" class="pill">GPU: --</span>
+        <span id="vm-pill" class="pill">VM: --</span>
+        <span id="tag-pill" class="pill">TAG: --</span>
+        <a id="colab-link" class="pill" href="#" target="_blank" rel="noopener" hidden>Open Colab UI ↗</a>
+        <span id="updated-pill" class="pill">Updated: --</span>
+        <button id="poll-btn" class="pill" type="button">Auto-Poll: ON</button>
+      </div>
+    </section>
+
+    <section id="steer-banner" class="card banner">
+      <div>
+        <div id="steer-title" class="banner-title">Waiting for Colab GPU Provisioning</div>
+        <div id="steer-detail" class="banner-detail">Dashboard polls status.json every 2.5s.</div>
+      </div>
+      <span id="dataset-pill" class="pill">Dataset: BNCI2014001</span>
+    </section>
+
+    <section class="card">
+      <h2><span>5-Stage Checkpointed Pipeline</span><span id="elapsed-label" class="muted" style="font-size:0.8rem;font-weight:500;"></span></h2>
+      <div id="stage-grid" class="stage-grid"></div>
+    </section>
+
+    <section class="split-grid">
+      <div class="card">
+        <h2>5-Arm LOSO Summary</h2>
+        <div class="table-scroll">
+          <table>
+            <thead>
+              <tr>
+                <th scope="col">Arm</th>
+                <th scope="col">Bal Acc</th>
+                <th scope="col">Std</th>
+                <th scope="col">Kappa</th>
+                <th scope="col">Macro-F1</th>
+              </tr>
+            </thead>
+            <tbody id="arm-summary-body">
+              <tr><td colspan="5" class="muted">Waiting for Stage 4...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>Paired Significance &amp; Drift Checks</h2>
+        <div class="table-scroll">
+          <table>
+            <thead>
+              <tr>
+                <th scope="col">Comparison / Metric</th>
+                <th scope="col">Δ / Early→Late</th>
+                <th scope="col">t-stat</th>
+                <th scope="col">p (t)</th>
+                <th scope="col">p (Wilcoxon)</th>
+              </tr>
+            </thead>
+            <tbody id="stats-body">
+              <tr><td colspan="5" class="muted">Waiting for Stage 5...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>5-Seed Zero-Shot Domain Shift (Run #6: Young → Elderly, Macro-F1)</h2>
+      <div class="table-scroll">
+        <table>
+          <thead>
+            <tr>
+              <th scope="col">Seed</th>
+              <th scope="col">Raw_Base</th>
+              <th scope="col">Eq_TestOnly</th>
+              <th scope="col">Δ(TestOnly)</th>
+              <th scope="col">Eq_TrainTest</th>
+              <th scope="col">Δ(TrainTest)</th>
+              <th scope="col">Shuffled_Ctrl</th>
+              <th scope="col">EpochWhiten</th>
+            </tr>
+          </thead>
+          <tbody id="loso-body">
+            <tr><td colspan="8" class="muted">Waiting for Stage 3 (5-Seed Young→Elderly Domain Shift)...</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="split-grid">
+      <div class="card">
+        <h2>Consciousness-State Aperiodic Curve (W → N1 → N2 → N3 → REM)</h2>
+        <div class="table-scroll">
+          <table>
+            <thead>
+              <tr>
+                <th scope="col">Stage</th>
+                <th scope="col">Epochs</th>
+                <th scope="col">β (Mean ± SD)</th>
+                <th scope="col">Δβ vs Wake</th>
+                <th scope="col">Sub-band Grad</th>
+                <th scope="col">Median R²</th>
+              </tr>
+            </thead>
+            <tbody id="sleep-stage-body">
+              <tr><td colspan="6" class="muted">Waiting for Stage 2...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="card plot-box">
+        <h2>Ablation &amp; Drift Plot</h2>
+        <div id="plot-container" class="muted">Plot will appear automatically after Stage 5 completes.</div>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>Live Execution Log Tail</h2>
+      <pre id="log-box" class="log-box">Waiting for logs...</pre>
+    </section>
+  </main>
+
+  <script>
+    const ring = document.getElementById("sprint-ring");
+    if (!CSS.supports("width: attr(value type(<number>))")) {
+      const obs = new MutationObserver(() => {
+        ring.style.setProperty("--value", ring.getAttribute("value") || "0");
+      });
+      obs.observe(ring, { attributes: true, attributeFilter: ["value"] });
+    }
+
+    let polling = true;
+    const pollBtn = document.getElementById("poll-btn");
+    pollBtn.addEventListener("click", () => {
+      polling = !polling;
+      pollBtn.textContent = polling ? "Auto-Poll: ON" : "Auto-Poll: PAUSED";
+      if (polling) fetchStatus();
+    });
+
+    function fmtNum(v, digits = 3) {
+      return (v === null || v === undefined || Number.isNaN(Number(v))) ? "--" : Number(v).toFixed(digits);
+    }
+
+    function fmtDelta(v) {
+      if (v === null || v === undefined || Number.isNaN(Number(v))) return "--";
+      const n = Number(v);
+      const cls = n > 0.0005 ? "pos" : (n < -0.0005 ? "neg" : "muted");
+      return `<span class="${cls}">${n >= 0 ? "+" : ""}${n.toFixed(3)}</span>`;
+    }
+
+    function esc(s) {
+      return String(s ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+    }
+
+    function render(data) {
+      const pct = Math.max(0, Math.min(100, Number(data.progress_pct || 0)));
+      ring.setAttribute("value", String(pct));
+      ring.style.setProperty("--value", String(pct));
+      document.getElementById("ring-pct").textContent = `${pct}%`;
+
+      document.getElementById("current-stage").textContent = data.current_stage || "";
+      const sp = document.getElementById("status-pill");
+      sp.textContent = data.status || "UNKNOWN";
+      sp.className = `pill status-${data.status || "INITIALIZING"}`;
+
+      document.getElementById("gpu-pill").textContent = `GPU: ${data.gpu || "--"}`;
+      document.getElementById("vm-pill").textContent = `VM: ${data.vm_status || "--"}`;
+      document.getElementById("tag-pill").textContent = `TAG: ${data.config_tag || "--"}`;
+      document.getElementById("dataset-pill").textContent = `Dataset: ${data.dataset || "--"}`;
+      document.getElementById("updated-pill").textContent = `Updated: ${(data.updated_at || "").split("T").pop() || "--"}`;
+
+      const link = document.getElementById("colab-link");
+      if (data.colab_url) {
+        link.href = data.colab_url;
+        link.hidden = false;
+      } else {
+        link.hidden = true;
+      }
+
+      const sb = data.steer_banner || {};
+      const bannerEl = document.getElementById("steer-banner");
+      bannerEl.className = `card banner level-${sb.level || "info"}`;
+      document.getElementById("steer-title").textContent = sb.title || "";
+      document.getElementById("steer-detail").textContent = sb.detail || "";
+
+      const stageGrid = document.getElementById("stage-grid");
+      stageGrid.innerHTML = (data.stages || []).map(st => {
+        const metricsTxt = Object.entries(st.metrics || {})
+          .map(([k, v]) => `${k}: ${typeof v === "number" ? Number(v).toFixed(3) : v}`)
+          .join(" | ");
+        return `
+          <div class="stage-card ${esc(st.status)}">
+            <div class="stage-top">
+              <span>${esc(st.label)}</span>
+              <span class="badge ${esc(st.status)}">${esc(st.status)}</span>
+            </div>
+            <div class="stage-metrics">${esc(metricsTxt || (st.timestamp ? st.timestamp.split("T").pop() : "waiting"))}</div>
+          </div>
+        `;
+      }).join("");
+
+      const armBody = document.getElementById("arm-summary-body");
+      if ((data.arm_summary || []).length) {
+        armBody.innerHTML = data.arm_summary.map(r => `
+          <tr>
+            <td><strong>${esc(r.arm)}</strong></td>
+            <td>${fmtNum(r.acc, 4)}</td>
+            <td>±${fmtNum(r.std, 4)}</td>
+            <td>${fmtNum(r.kappa, 4)}</td>
+            <td>${fmtNum(r.f1, 4)}</td>
+          </tr>
+        `).join("");
+      }
+
+      const statsBody = document.getElementById("stats-body");
+      const statsRows = [
+        ...(data.stats_tests || []).map(t => `
+          <tr>
+            <td><strong>${esc(t.comparison)}</strong></td>
+            <td>${fmtDelta(t.delta)}</td>
+            <td>${fmtNum(t.t_stat, 3)}</td>
+            <td>${fmtNum(t.p_t, 4)}</td>
+            <td>${fmtNum(t.p_w, 4)}</td>
+          </tr>
+        `),
+        ...(data.drift_check || []).map(d => `
+          <tr>
+            <td>Drift (${esc(d.arm)})</td>
+            <td>${fmtNum(d.early, 3)} → ${fmtNum(d.late, 3)} (${fmtDelta(d.delta)})</td>
+            <td colspan="3" class="muted">Early ≤33% vs Late ≥67%</td>
+          </tr>
+        `)
+      ];
+      if (statsRows.length) statsBody.innerHTML = statsRows.join("");
+
+      const losoBody = document.getElementById("loso-body");
+      if ((data.loso_rows || []).length) {
+        losoBody.innerHTML = data.loso_rows.map(r => `
+          <tr>
+            <td><strong>Seed ${esc(r.Fold)}</strong></td>
+            <td>${fmtNum(r.Raw_Base_F1)}</td>
+            <td><strong>${fmtNum(r.SubjEq_TestOnly_F1)}</strong></td>
+            <td>${fmtDelta(r.Delta_TestOnly)}</td>
+            <td><strong>${fmtNum(r.SubjEq_TrainTest_F1)}</strong></td>
+            <td>${fmtDelta(r.Delta_TrainTest)}</td>
+            <td>${fmtNum(r.SubjEq_ShuffledCtrl_F1)}</td>
+            <td>${fmtNum(r.EpochWhiten_Ctrl_F1)}</td>
+          </tr>
+        `).join("");
+      }
+
+      const stBody = document.getElementById("sleep-stage-body");
+      if ((data.sleep_stages || []).length) {
+        stBody.innerHTML = data.sleep_stages.map(r => `
+          <tr>
+            <td><strong>${esc(r.stage)}</strong></td>
+            <td>${esc(r.count)}</td>
+            <td>${fmtNum(r.beta_mean, 3)} ± ${fmtNum(r.beta_sd, 3)}</td>
+            <td>${fmtDelta(r.delta_beta)}</td>
+            <td>${fmtDelta(r.grad)}</td>
+            <td>${fmtNum(r.r2, 3)}</td>
+          </tr>
+        `).join("");
+      }
+
+      if (data.plot_ready) {
+        const pc = document.getElementById("plot-container");
+        const src = `ablation_summary.png?t=${encodeURIComponent(data.updated_at || Date.now())}`;
+        if (!pc.querySelector("img")) {
+          pc.innerHTML = `<img src="${src}" alt="LOSO ablation and drift summary plot">`;
+        } else {
+          pc.querySelector("img").src = src;
+        }
+      }
+
+      const logBox = document.getElementById("log-box");
+      if ((data.logs || []).length) {
+        logBox.textContent = data.logs.join("\n");
+        logBox.scrollTop = logBox.scrollHeight;
+      }
+    }
+
+    async function fetchStatus() {
+      try {
+        const res = await fetch(`status.json?t=${Date.now()}`, { cache: "no-store" });
+        if (res.ok) {
+          const data = await res.json();
+          render(data);
+        }
+      } catch (e) {
+        console.warn("Poll error:", e);
+      }
+    }
+
+    fetchStatus();
+    setInterval(() => { if (polling) fetchStatus(); }, 2500);
+  </script>
+</body>
+</html>

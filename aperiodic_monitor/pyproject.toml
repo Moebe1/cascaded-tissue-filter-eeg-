@@ -1,0 +1,33 @@
+[build-system]
+requires = ["setuptools>=68.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "aperiodic-monitor"
+version = "0.1.0"
+description = "Real-time causal EEG aperiodic slope (Delta-beta) and sub-band gradient monitor with BrainFlow support."
+readme = "README.md"
+requires-python = ">=3.10"
+license = "MIT"
+authors = [
+  {name = "Syed Mohsin Parwez"},
+]
+keywords = ["eeg", "aperiodic", "1/f", "brainflow", "sleep", "vigilance", "neuroscience"]
+dependencies = [
+  "numpy>=1.24",
+  "scipy>=1.10",
+]
+
+[project.optional-dependencies]
+brainflow = ["brainflow>=5.12"]
+web = ["fastapi>=0.110", "uvicorn>=0.27"]
+all = ["brainflow>=5.12", "fastapi>=0.110", "uvicorn>=0.27"]
+
+[project.scripts]
+aperiodic-monitor = "aperiodic_monitor.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+aperiodic_monitor = ["static/*.html"]

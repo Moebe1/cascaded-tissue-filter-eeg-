@@ -111,6 +111,18 @@ All model parameters are drawn from the independent experimental literature:
 - MT resonance data derive exclusively from the Bandyopadhyay laboratory; independent replication has not been achieved.
 - The model treats the sub-harmonic cascade as a mathematical framework conditional on the validity of the MHz/GHz-to-Hz coupling mechanism.
 
+## Downstream Decoding Audit & Real-Time Monitor
+
+We ran a 6-run experimental audit (`BNCI2014001` motor imagery $N=9$ and `Sleep-EDF Cassette` sleep staging $N=78$, ages `25–101`; `105,132` total epochs) evaluating whether biophysical aperiodic FiLM conditioning, subspace erasure, or zero-parameter bounded inverse tissue equalization improves cross-subject EEG decoding:
+
+- **Biophysical findings:** Across all `105,132` epochs (`0` failed `specparam` fits), motor imagery replicated a positive sub-band gradient (`+2.273`), sleep staging showed monotonic NREM depth steepening ($\rho_\beta = +0.798$, state-dependent sub-band gradient sign flips across `W/N1/N2/N3/REM`), and static waking $\beta_{\text{wake}}$ flattened across chronological age ($\rho = -0.407$, $p = 2.20 \times 10^{-4}$).
+- **ML negative-result verdict:** All three external interventions yielded negative or null gains once controlled for subject identity (`-7.08%`, $p = 0.0047$), circadian clock (`PureSpec -0.0091`, $p = 0.2550$), and chronological age shift (`Eq_TestOnly -0.0648`, `Eq_TrainTest -0.0494`, $p < 0.0001$). Stripping single-epoch 1/f slope at test time (evaluated test-only on raw-trained `SleepCNN` weights) collapsed inference to near-chance (`0.5794 → 0.2393`).
+
+### Deliverables
+- **Publication-ready audit note & 300-DPI figures:** [`paper_audit/MANUSCRIPT_NOTE.md`](paper_audit/MANUSCRIPT_NOTE.md) (reproducible via [`paper_audit/generate_audit_figures.py`](paper_audit/generate_audit_figures.py))
+- **Real-time causal BrainFlow monitor package (`pip` installable):** [`aperiodic_monitor/README.md`](aperiodic_monitor/README.md) (`< 0.3 ms/epoch` peak-excluded $\beta$, causal $\Delta\beta$, and sub-band gradient streaming + live HTML dashboard)
+- **Full 6-run experimental postmortem & raw CSV/JSON artifacts:** [`sprint_outputs/README.md`](sprint_outputs/README.md)
+
 ## Citation
 
 If you use this code or build on this work, please cite:

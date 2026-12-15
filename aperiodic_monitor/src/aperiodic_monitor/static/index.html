@@ -1,0 +1,196 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Aperiodic Monitor — Real-Time Causal Δβ Dashboard</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #0b1120;
+      --surface: #111827;
+      --surface-alt: #1e293b;
+      --border: #334155;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --blue: #38bdf8;
+      --green: #10b981;
+      --amber: #f59e0b;
+      --red: #ef4444;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      padding-block: 1.25rem;
+      padding-inline: 1.25rem;
+    }
+    main {
+      max-inline-size: 1120px;
+      margin-inline: auto;
+      display: grid;
+      gap: 1rem;
+    }
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding-block: 1rem;
+      padding-inline: 1.25rem;
+    }
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 0.75rem;
+    }
+    h1 { margin: 0; font-size: 1.2rem; }
+    .sub { color: var(--muted); font-size: 0.85rem; margin-block-start: 0.2rem; }
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.35rem;
+      padding-block: 0.3rem;
+      padding-inline: 0.7rem;
+      border-radius: 999px;
+      font-size: 0.82rem;
+      font-weight: 700;
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+    }
+    .metrics-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+      gap: 0.75rem;
+    }
+    .kpi {
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding-block: 0.75rem;
+      padding-inline: 0.9rem;
+    }
+    .kpi-label { font-size: 0.75rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; }
+    .kpi-val { font-family: var(--mono); font-size: 1.45rem; font-weight: 700; margin-block-start: 0.2rem; }
+    canvas {
+      inline-size: 100%;
+      block-size: 240px;
+      display: block;
+      background: #070d19;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+    }
+    .legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 1rem;
+      font-size: 0.82rem;
+      color: var(--muted);
+      margin-block-end: 0.5rem;
+    }
+    .dot { inline-size: 10px; block-size: 10px; border-radius: 50%; display: inline-block; margin-inline-end: 0.35rem; }
+    .disclaimer { font-size: 0.78rem; color: var(--muted); }
+  </style>
+</head>
+<body>
+  <main>
+    <section class="card">
+      <header>
+        <div>
+          <h1>Aperiodic Monitor — Real-Time Causal Δβ</h1>
+          <div id="source-info" class="sub">Connecting to stream...</div>
+        </div>
+        <div style="display:flex; gap:0.5rem; flex-wrap:wrap;">
+          <span id="state-pill" class="pill">Calibrating</span>
+          <span id="true-pill" class="pill" hidden>True: --</span>
+          <span id="art-pill" class="pill">Clean</span>
+        </div>
+      </header>
+    </section>
+
+    <section class="metrics-grid">
+      <div class="kpi"><div class="kpi-label">Causal Δβ (Smoothed)</div><div id="k-db" class="kpi-val" style="color:var(--green)">--</div></div>
+      <div class="kpi"><div class="kpi-label">Instant β</div><div id="k-beta" class="kpi-val" style="color:var(--blue)">--</div></div>
+      <div class="kpi"><div class="kpi-label">Waking Baseline β₀</div><div id="k-base" class="kpi-val">--</div></div>
+      <div class="kpi"><div class="kpi-label">Sub-Band Gradient</div><div id="k-grad" class="kpi-val" style="color:var(--amber)">--</div></div>
+      <div class="kpi"><div class="kpi-label">Fit R² / EMG</div><div id="k-r2" class="kpi-val">--</div></div>
+    </section>
+
+    <section class="card">
+      <div class="legend">
+        <span><i class="dot" style="background:var(--green)"></i>Causal Δβ (smoothed)</span>
+        <span><i class="dot" style="background:var(--blue)"></i>Absolute β</span>
+        <span><i class="dot" style="background:var(--amber)"></i>Sub-band Gradient</span>
+      </div>
+      <canvas id="chart" width="1060" height="240"></canvas>
+      <p class="disclaimer" style="margin-block:0.6rem 0 0;">
+        Research tool only — not a medical or clinical diagnostic device. Strictly causal online waking-quantile baseline (zero future lookahead).
+      </p>
+    </section>
+  </main>
+
+  <script>
+    const canvas = document.getElementById("chart");
+    const ctx = canvas.getContext("2d");
+
+    function drawSeries(pts, color, yMin, yMax) {
+      if (pts.length < 2) return;
+      ctx.strokeStyle = color;
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      const w = canvas.width, h = canvas.height, pad = 14;
+      for (let i = 0; i < pts.length; i++) {
+        const v = pts[i];
+        if (!Number.isFinite(v)) continue;
+        const x = pad + (i / (pts.length - 1)) * (w - 2 * pad);
+        const y = h - pad - ((v - yMin) / (yMax - yMin)) * (h - 2 * pad);
+        if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+      }
+      ctx.stroke();
+    }
+
+    function render(d) {
+      document.getElementById("source-info").textContent = `${d.source} · ${d.windows_processed} windows`;
+      const cur = d.latest;
+      if (!cur) return;
+      document.getElementById("state-pill").textContent = cur.state_label;
+      document.getElementById("art-pill").textContent = cur.artifact_flag ? "Artifact Gated" : `Clean (${cur.clean_windows})`;
+      document.getElementById("art-pill").style.borderColor = cur.artifact_flag ? "var(--red)" : "var(--green)";
+      const tp = document.getElementById("true-pill");
+      if (cur.true_label) { tp.hidden = false; tp.textContent = `Ground Truth: ${cur.true_label}`; }
+
+      document.getElementById("k-db").textContent = Number.isFinite(cur.delta_beta_smooth) ? (cur.delta_beta_smooth >= 0 ? "+" : "") + cur.delta_beta_smooth.toFixed(3) : "--";
+      document.getElementById("k-beta").textContent = Number.isFinite(cur.beta) ? cur.beta.toFixed(3) : "--";
+      document.getElementById("k-base").textContent = Number.isFinite(cur.beta_baseline) ? cur.beta_baseline.toFixed(3) : "--";
+      document.getElementById("k-grad").textContent = Number.isFinite(cur.subband_gradient) ? (cur.subband_gradient >= 0 ? "+" : "") + cur.subband_gradient.toFixed(2) : "--";
+      document.getElementById("k-r2").textContent = `${cur.r2.toFixed(2)} / ${(cur.emg_ratio * 100).toFixed(0)}%`;
+
+      const hist = d.history || [];
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      const yMin = -2.0, yMax = 3.2;
+      const zeroY = canvas.height - 14 - ((0 - yMin) / (yMax - yMin)) * (canvas.height - 28);
+      ctx.strokeStyle = "#334155";
+      ctx.setLineDash([4, 4]);
+      ctx.beginPath(); ctx.moveTo(0, zeroY); ctx.lineTo(canvas.width, zeroY); ctx.stroke();
+      ctx.setLineDash([]);
+
+      drawSeries(hist.map(r => r.subband_gradient), "#f59e0b", yMin, yMax);
+      drawSeries(hist.map(r => r.beta), "#38bdf8", yMin, yMax);
+      drawSeries(hist.map(r => r.delta_beta_smooth), "#10b981", yMin, yMax);
+    }
+
+    async function poll() {
+      try {
+        const res = await fetch("/api/state", { cache: "no-store" });
+        if (res.ok) render(await res.json());
+      } catch (e) {}
+    }
+    poll();
+    setInterval(poll, 500);
+  </script>
+</body>
+</html>

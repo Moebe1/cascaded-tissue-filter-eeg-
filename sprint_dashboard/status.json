@@ -1,0 +1,271 @@
+{
+  "session_name": "aperiodic-sprint",
+  "gpu": "NVIDIA T4",
+  "colab_url": "https://colab.research.google.com/notebooks/empty.ipynb?dbu=%2Ftun%2Fm%2Fgpu-t4-s-usc1b1-2nv0gr0rzuydi#datalabBackendUrl=https://colab.research.google.com/tun/m/gpu-t4-s-usc1b1-2nv0gr0rzuydi",
+  "status": "COMPLETED",
+  "vm_status": "STOPPED (credits protected)",
+  "dataset": "SleepEDF_DomainShift (Young->Elderly)",
+  "config_tag": "52eabb61",
+  "started_at": "2026-12-15T15:34:36",
+  "updated_at": "2026-12-15T15:51:38",
+  "progress_pct": 100,
+  "current_stage": "Run #6 Complete (Stages 0\u20134)",
+  "steer_banner": {
+    "level": "success",
+    "title": "Run #6 Complete \u2014 TestOnly=-0.0648 (10/36, 0/5 seeds, p=0.0000) | TrainTest=-0.0494 (3/36, 0/5 seeds, p=0.0000)",
+    "detail": "Domain-shift results & plots downloaded to sprint_outputs/."
+  },
+  "stages": [
+    {
+      "id": "stage0_preflight",
+      "label": "Stage 0: Preflight",
+      "status": "done",
+      "metrics": {
+        "beta": 1.5,
+        "R2": 1.0,
+        "device": "cuda (Tesla T4)"
+      },
+      "timestamp": "2026-12-15T15:35:12"
+    },
+    {
+      "id": "stage1_dataset",
+      "label": "Stage 1: Sleep-EDF N=78 + Ages",
+      "status": "done",
+      "metrics": {
+        "shape": "(99948, 2, 3000)",
+        "p50_uV": 5.53,
+        "n_nights": 78
+      },
+      "timestamp": "2026-12-15T15:42:57"
+    },
+    {
+      "id": "stage2_equalization",
+      "label": "Stage 2: Static \u03b2_wake & H_eq",
+      "status": "done",
+      "metrics": {
+        "beta_ref": 0.849,
+        "rho_age_beta": -0.4067,
+        "sd_raw": 0.3405,
+        "sd_eq": 0.0157
+      },
+      "timestamp": "2026-12-15T15:45:25"
+    },
+    {
+      "id": "stage3_domain_shift",
+      "label": "Stage 3: 5-Seed Young\u2192Elderly",
+      "status": "done",
+      "metrics": {
+        "seeds": "5/5"
+      },
+      "timestamp": "2026-12-15T15:50:47"
+    },
+    {
+      "id": "stage4_stats",
+      "label": "Stage 4: Elderly Stats & Plots",
+      "status": "done",
+      "metrics": {},
+      "timestamp": "2026-12-15T15:51:31"
+    }
+  ],
+  "sleep_stages": [],
+  "loso_rows": [
+    {
+      "Fold": 1,
+      "Raw_Base_F1": 0.592,
+      "SubjEq_TestOnly_F1": 0.524,
+      "Delta_TestOnly": -0.068,
+      "SubjEq_TrainTest_F1": 0.529,
+      "Delta_TrainTest": -0.063,
+      "SubjEq_ShuffledCtrl_F1": 0.526,
+      "EpochWhiten_Ctrl_F1": 0.231
+    },
+    {
+      "Fold": 2,
+      "Raw_Base_F1": 0.578,
+      "SubjEq_TestOnly_F1": 0.525,
+      "Delta_TestOnly": -0.052,
+      "SubjEq_TrainTest_F1": 0.496,
+      "Delta_TrainTest": -0.082,
+      "SubjEq_ShuffledCtrl_F1": 0.529,
+      "EpochWhiten_Ctrl_F1": 0.228
+    },
+    {
+      "Fold": 3,
+      "Raw_Base_F1": 0.585,
+      "SubjEq_TestOnly_F1": 0.517,
+      "Delta_TestOnly": -0.068,
+      "SubjEq_TrainTest_F1": 0.537,
+      "Delta_TrainTest": -0.048,
+      "SubjEq_ShuffledCtrl_F1": 0.514,
+      "EpochWhiten_Ctrl_F1": 0.239
+    },
+    {
+      "Fold": 4,
+      "Raw_Base_F1": 0.563,
+      "SubjEq_TestOnly_F1": 0.476,
+      "Delta_TestOnly": -0.086,
+      "SubjEq_TrainTest_F1": 0.541,
+      "Delta_TrainTest": -0.022,
+      "SubjEq_ShuffledCtrl_F1": 0.479,
+      "EpochWhiten_Ctrl_F1": 0.215
+    },
+    {
+      "Fold": 5,
+      "Raw_Base_F1": 0.58,
+      "SubjEq_TestOnly_F1": 0.531,
+      "Delta_TestOnly": -0.049,
+      "SubjEq_TrainTest_F1": 0.546,
+      "Delta_TrainTest": -0.034,
+      "SubjEq_ShuffledCtrl_F1": 0.533,
+      "EpochWhiten_Ctrl_F1": 0.284
+    }
+  ],
+  "arm_summary": [
+    {
+      "arm": "Raw_Base",
+      "acc": 0.6504542726204736,
+      "std": 0.10311090254352433,
+      "kappa": 0.6130678557916313,
+      "f1": 0.5794361920887687
+    },
+    {
+      "arm": "SubjEq_TestOnly",
+      "acc": 0.6044719631131463,
+      "std": 0.11858468824464492,
+      "kappa": 0.5295633314803541,
+      "f1": 0.5146856934724016
+    },
+    {
+      "arm": "SubjEq_TrainTest",
+      "acc": 0.628807768082507,
+      "std": 0.10055830614573931,
+      "kappa": 0.5308918581035127,
+      "f1": 0.5299944421327791
+    },
+    {
+      "arm": "SubjEq_ShuffledCtrl",
+      "acc": 0.6088533936647783,
+      "std": 0.11506391279426376,
+      "kappa": 0.5304245775776912,
+      "f1": 0.5163867242818562
+    },
+    {
+      "arm": "EpochWhiten_Ctrl",
+      "acc": 0.2929582679103441,
+      "std": 0.07921417258809166,
+      "kappa": 0.16191448441348977,
+      "f1": 0.23929983226518325
+    }
+  ],
+  "stats_tests": [
+    {
+      "comparison": "SubjEq_TestOnly vs Raw_Base (10/36, 0/5 seeds)",
+      "delta": -0.0648,
+      "t_stat": -4.706,
+      "p_t": 0.0,
+      "p_w": 0.0001
+    },
+    {
+      "comparison": "SubjEq_TrainTest vs Raw_Base (3/36, 0/5 seeds)",
+      "delta": -0.0494,
+      "t_stat": -6.861,
+      "p_t": 0.0,
+      "p_w": 0.0
+    },
+    {
+      "comparison": "SubjEq_TestOnly vs SubjEq_ShuffledCtrl (19/36, 1/5 seeds)",
+      "delta": -0.0017,
+      "t_stat": -0.1,
+      "p_t": 0.9206,
+      "p_w": 0.8706
+    },
+    {
+      "comparison": "SubjEq_TestOnly vs EpochWhiten_Ctrl (35/36, 5/5 seeds)",
+      "delta": 0.2754,
+      "t_stat": 11.529,
+      "p_t": 0.0,
+      "p_w": 0.0
+    },
+    {
+      "comparison": "SubjEq_TrainTest vs EpochWhiten_Ctrl (36/36, 5/5 seeds)",
+      "delta": 0.2907,
+      "t_stat": 15.217,
+      "p_t": 0.0,
+      "p_w": 0.0
+    }
+  ],
+  "drift_check": [],
+  "physical_sweep": [],
+  "plot_ready": true,
+  "logs": [
+    "[runner] Initialized Run #6 live telemetry.",
+    "[colab] Requesting T4 session 'aperiodic-sprint' (attempt 1/4)...",
+    "[colab] T4 allocated; waiting 4s then probing kernel health...",
+    "[colab] Kernel ping OK on T4. URL: https://colab.research.google.com/notebooks/empty.ipynb?dbu=%2Ftun%2Fm%2Fgpu-t4-s-usc1b1-2nv0gr0rzuydi#datalabBackendUrl=https://colab.research.google.com/tun/m/gpu-t4-s-usc1b1-2nv0gr0rzuydi",
+    "Installing dependencies on Colab VM...",
+    "[colab] Packages installed cleanly via uv/pip.",
+    "\n=== Stage 0: Preflight ===",
+    "Working directory: /content/aperiodic_cbramod_sprint",
+    "Config TAG: 52eabb61 | Dataset: SleepEDF_DomainShift (Young->Elderly) | Device: cuda",
+    "[Preflight 1/2] specparam OK | offset=1.000, beta=1.500, R^2=1.0000",
+    "[Preflight 2/2] CUDA/PyTorch OK | device=cuda (Tesla T4)",
+    "\n=== Stage 1: Sleep-EDF N=78 + Ages ===",
+    "Loaded SC-subjects.xls chronological ages for 78 subjects (range 25-101 yrs).",
+    "Matched 78 unique Sleep-EDF Cassette subjects on AWS S3 (156 files); downloading with 12 workers...",
+    "S3 downloaded 30/156 files...",
+    "S3 downloaded 60/156 files...",
+    "S3 downloaded 90/156 files...",
+    "S3 downloaded 120/156 files...",
+    "S3 downloaded 150/156 files...",
+    "S3 downloaded 156/156 files...",
+    "AWS S3 fetch complete (78 nights in 24.1s).",
+    "Preprocessed 13/78 nights (88s)...",
+    "Preprocessed 26/78 nights (152s)...",
+    "Preprocessed 39/78 nights (218s)...",
+    "Preprocessed 52/78 nights (285s)...",
+    "Preprocessed 65/78 nights (386s)...",
+    "Preprocessed 78/78 nights (458s)...",
+    "=== STEER GATE 1: Sleep-EDF Domain-Shift Summary ===",
+    "X_uv shape        : (99948, 2, 3000) | Unit scale: x1e+06 (uV) | p50=5.53 uV",
+    "Subjects          : 78 nights | Split: Chronological Age (<65 vs >=65 yrs)",
+    "Young Train (n=42) : ages 25-60 (med 50)",
+    "Elderly Test (n=36): ages 66-101 (med 73)",
+    "\n=== Stage 2: Static \u03b2_wake & H_eq ===",
+    "=== STEER GATE 2: Static Waking-Quantile Equalization (81.7s) ===",
+    "Train Reference beta_ref : 0.849 | Young mean=0.834 vs Elderly mean=0.520",
+    "Age vs Beta_Wake Spearman: rho=-0.4067 (p=2.20e-04) | Median wake R^2=0.8844",
+    "Cross-subject SD(beta_w) : Raw=0.3405 -> Equalized=0.0157 (collapsed by 95.4%)",
+    "Within-night \u0394beta(N3-W) : Raw=+1.4048 -> Equalized=+1.4049 (state dynamics preserved!)",
+    "\n=== Stage 3: 5-Seed Young\u2192Elderly ===",
+    "DomainShift Seed 1/5 (36 elderly) | Raw:0.592 | EqTest:0.524 (\u0394:-0.068) | EqTrainTest:0.529 (\u0394:-0.063) | Shuf:0.526 | EpWh:0.231",
+    "DomainShift Seed 2/5 (36 elderly) | Raw:0.578 | EqTest:0.525 (\u0394:-0.052) | EqTrainTest:0.496 (\u0394:-0.082) | Shuf:0.529 | EpWh:0.228",
+    "DomainShift Seed 3/5 (36 elderly) | Raw:0.585 | EqTest:0.517 (\u0394:-0.068) | EqTrainTest:0.537 (\u0394:-0.048) | Shuf:0.514 | EpWh:0.239",
+    "DomainShift Seed 4/5 (36 elderly) | Raw:0.563 | EqTest:0.476 (\u0394:-0.086) | EqTrainTest:0.541 (\u0394:-0.022) | Shuf:0.479 | EpWh:0.215",
+    "DomainShift Seed 5/5 (36 elderly) | Raw:0.580 | EqTest:0.531 (\u0394:-0.049) | EqTrainTest:0.546 (\u0394:-0.034) | Shuf:0.533 | EpWh:0.284",
+    "=== STEER GATE 3: Zero-Shot Elderly Summary (N=36 Elderly, 5-Seed Mean) ===",
+    "  Raw_Base              : F1=0.5794 \u00b1 0.1031 | BalAcc=0.6505 | Kappa=0.6131",
+    "  SubjEq_TestOnly       : F1=0.5147 \u00b1 0.1186 | BalAcc=0.6045 | Kappa=0.5296",
+    "  SubjEq_TrainTest      : F1=0.5300 \u00b1 0.1006 | BalAcc=0.6288 | Kappa=0.5309",
+    "  SubjEq_ShuffledCtrl   : F1=0.5164 \u00b1 0.1151 | BalAcc=0.6089 | Kappa=0.5304",
+    "  EpochWhiten_Ctrl      : F1=0.2393 \u00b1 0.0792 | BalAcc=0.2930 | Kappa=0.1619",
+    "\n=== Stage 4: Elderly Stats & Plots ===",
+    "=== RUN #6 PAIRED SIGNIFICANCE TESTS (N=36 Unseen Elderly Subjects, 5-Seed Mean Macro-F1) ===",
+    "  SubjEq_TestOnly        vs Raw_Base               | \u0394=-0.0648 (10/36, 0/5 seeds) | paired t=-4.706 (p=0.0000) | Wilcoxon p=0.0001",
+    "  SubjEq_TrainTest       vs Raw_Base               | \u0394=-0.0494 (3/36, 0/5 seeds) | paired t=-6.861 (p=0.0000) | Wilcoxon p=0.0000",
+    "  SubjEq_TestOnly        vs SubjEq_ShuffledCtrl    | \u0394=-0.0017 (19/36, 1/5 seeds) | paired t=-0.100 (p=0.9206) | Wilcoxon p=0.8706",
+    "  SubjEq_TestOnly        vs EpochWhiten_Ctrl       | \u0394=+0.2754 (35/36, 5/5 seeds) | paired t=+11.529 (p=0.0000) | Wilcoxon p=0.0000",
+    "  SubjEq_TrainTest       vs EpochWhiten_Ctrl       | \u0394=+0.2907 (36/36, 5/5 seeds) | paired t=+15.217 (p=0.0000) | Wilcoxon p=0.0000",
+    "[Diagnostic] Seed-0 Raw_Base TestOnly Gain-Cap Sensitivity (+/- dB):",
+    "  cap=+/- 6.0 dB -> Elderly Macro-F1=0.5253 (vs Seed-0 Raw=0.5919, \u0394=-0.0666)",
+    "  cap=+/- 8.0 dB -> Elderly Macro-F1=0.5239 (vs Seed-0 Raw=0.5919, \u0394=-0.0680)",
+    "  cap=+/-10.0 dB -> Elderly Macro-F1=0.5239 (vs Seed-0 Raw=0.5919, \u0394=-0.0680)",
+    "<Figure size 1800x500 with 3 Axes>",
+    "[Image saved to: /var/folders/2g/hq_67cdj24x4mj04_4h10vkh0000gn/T/tmphu6y8zdz.png]",
+    "[sync] Downloaded run6_subject_biophysics_52eabb61.csv -> sprint_outputs/run6_subject_biophysics_52eabb61.csv",
+    "[sync] Downloaded run6_domain_shift_subjects_52eabb61.csv -> sprint_outputs/run6_domain_shift_subjects_52eabb61.csv",
+    "[sync] Downloaded run6_domain_shift_seeds_52eabb61.csv -> sprint_outputs/run6_domain_shift_seeds_52eabb61.csv",
+    "[sync] Downloaded run6_domain_shift_summary_52eabb61.png -> sprint_outputs/run6_domain_shift_summary_52eabb61.png",
+    "[sync] Downloaded sprint_state.json -> sprint_outputs/sprint_state_run6_52eabb61.json",
+    "[colab] Session 'aperiodic-sprint' stopped cleanly."
+  ]
+}

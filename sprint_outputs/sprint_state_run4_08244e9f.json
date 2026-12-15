@@ -1,0 +1,56 @@
+{
+  "stages": {
+    "stage0_preflight": {
+      "status": "done",
+      "timestamp": "2026-12-14T14:57:51",
+      "metrics": {
+        "specparam_beta": 1.5,
+        "device": "cuda"
+      }
+    },
+    "stage1_dataset": {
+      "status": "done",
+      "timestamp": "2026-12-14T15:03:49",
+      "metrics": {
+        "n_epochs": 32781,
+        "n_subjects": 30,
+        "p50_uv": 6.1456522941589355
+      }
+    },
+    "stage2_biophysical": {
+      "status": "done",
+      "timestamp": "2026-12-14T15:11:41",
+      "metrics": {
+        "median_r2": 0.9788839817047119,
+        "nrem_rho_beta": 0.7958029746808352,
+        "nrem_rho_deltabeta": 0.7759936043491205
+      }
+    },
+    "stage3_sleepcnn": {
+      "status": "done",
+      "timestamp": "2026-12-14T15:16:49",
+      "metrics": {
+        "base_f1": 0.6605757890943116,
+        "film_rel_f1": 0.6826621020550194,
+        "perm_f1": 0.6520371314459723
+      }
+    },
+    "stage4_cbramod_sleep": {
+      "status": "done",
+      "timestamp": "2026-12-14T15:26:51",
+      "metrics": {
+        "base_f1": 0.6578247763381871,
+        "film_rel_f1": 0.6645207872106523,
+        "perm_f1": 0.6623929232015793
+      }
+    },
+    "stage5_stats": {
+      "status": "done",
+      "timestamp": "2026-12-14T15:26:52",
+      "metrics": {
+        "plot_path": "/content/aperiodic_cbramod_sprint/outputs/run4_sleep_summary_08244e9f.png"
+      }
+    }
+  },
+  "updated_at": "2026-12-14T15:26:52"
+}

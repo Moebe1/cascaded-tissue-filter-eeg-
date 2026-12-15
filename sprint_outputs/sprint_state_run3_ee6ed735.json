@@ -1,0 +1,46 @@
+{
+  "stages": {
+    "stage0_preflight": {
+      "status": "done",
+      "timestamp": "2026-12-14T13:09:07",
+      "metrics": {
+        "specparam_beta": 1.5,
+        "device": "cuda"
+      }
+    },
+    "stage1_dataset": {
+      "status": "done",
+      "timestamp": "2026-12-14T13:10:50",
+      "metrics": {
+        "n_trials": 5184,
+        "n_subjects": 9
+      }
+    },
+    "stage2_biophysical": {
+      "status": "done",
+      "timestamp": "2026-12-14T13:13:15",
+      "metrics": {
+        "median_r2": 0.9732667207717896,
+        "median_beta": 1.4666213989257812,
+        "median_subband_grad": 2.2725141048431396
+      }
+    },
+    "stage3_erasure": {
+      "status": "done",
+      "timestamp": "2026-12-14T13:38:32",
+      "metrics": {
+        "base": 0.5682870370370371,
+        "biogrl": 0.5633680555555556,
+        "aperase": 0.5519868827160495
+      }
+    },
+    "stage4_stats": {
+      "status": "done",
+      "timestamp": "2026-12-14T13:38:33",
+      "metrics": {
+        "plot_path": "/content/aperiodic_cbramod_sprint/outputs/run3_erasure_summary_ee6ed735.png"
+      }
+    }
+  },
+  "updated_at": "2026-12-14T13:38:33"
+}

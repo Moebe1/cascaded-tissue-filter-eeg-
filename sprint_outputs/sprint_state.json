@@ -1,0 +1,72 @@
+{
+  "stages": {
+    "stage0_preflight": {
+      "status": "done",
+      "timestamp": "2026-12-14T12:06:47",
+      "metrics": {
+        "specparam_beta": 1.5,
+        "specparam_r2": 1.0
+      }
+    },
+    "stage1_dataset": {
+      "status": "done",
+      "timestamp": "2026-12-14T12:08:26",
+      "metrics": {
+        "n_trials": 5184,
+        "n_chans": 22,
+        "n_subjects": 9,
+        "p50_uv": 6.176006317138672
+      }
+    },
+    "stage2_biophysical": {
+      "status": "done",
+      "timestamp": "2026-12-14T12:10:43",
+      "metrics": {
+        "median_r2": 0.9732667207717896,
+        "median_beta": 1.4666213989257812,
+        "median_subband_grad": 2.2725141048431396,
+        "failed_fits": 0
+      }
+    },
+    "stage3_embeddings": {
+      "status": "done",
+      "timestamp": "2026-12-14T12:11:08",
+      "metrics": {
+        "E_raw_shape": [
+          5184,
+          88,
+          200
+        ],
+        "cos_sim_raw_vs_white": 0.9524714946746826
+      }
+    },
+    "stage4_loso": {
+      "status": "done",
+      "timestamp": "2026-12-14T12:28:57",
+      "metrics": {
+        "n_subjects": 9,
+        "A_mean": 0.2854938271604939,
+        "C_dyn_mean": 0.27559156378600824,
+        "C_full_mean": 0.28877314814814814,
+        "D_perm_mean": 0.2709619341563786
+      }
+    },
+    "stage5_stats": {
+      "status": "done",
+      "timestamp": "2026-12-14T12:28:58",
+      "metrics": {
+        "plot_path": "/content/aperiodic_cbramod_sprint/outputs/ablation_summary_46d0d6a6.png"
+      }
+    },
+    "stage6_stress_and_export": {
+      "status": "done",
+      "timestamp": "2026-12-14T12:30:17",
+      "metrics": {
+        "best_subj": 9,
+        "ckpt_path": "/content/aperiodic_cbramod_sprint/outputs/cbramod_aperiodic_film_adapter_46d0d6a6_s009.pt",
+        "sweep_csv": "/content/aperiodic_cbramod_sprint/outputs/physical_drift_sweep_46d0d6a6_s009.csv"
+      }
+    }
+  },
+  "updated_at": "2026-12-14T12:30:17"
+}
