@@ -1,6 +1,6 @@
 # Cascaded Tissue Filter & EEG Aperiodic Spectrum: Empirical Audit & Real-Time Monitor
 
-[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.18646632.svg)](https://doi.org/10.5281/zenodo.18646632)
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.18646631.svg)](https://doi.org/10.5281/zenodo.18646631)
 [![Live Interactive Demo](https://img.shields.io/badge/Live_Demo-Launch_Workbench-10b981?style=flat)](https://moebe1.github.io/cascaded-tissue-filter-eeg-/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-38bdf8?style=flat)](LICENSE)
 
@@ -83,6 +83,7 @@ with BrainFlowSource(board="muse_2", window_sec=4.0, step_sec=1.0) as src:
         snap = tracker.update(estimator.estimate(chunk.data_uv, timestamp=chunk.timestamp))
         print(f"t={snap.timestamp:5.1f}s | beta={snap.beta:.2f} | Δbeta={snap.delta_beta_smooth:+.2f} | {snap.state_label}")
 ```
+*Hardware validation note:* `BrainFlowSource` wraps BrainFlow's standard `BoardShim` API and has been validated on BrainFlow's `synthetic` board and real Sleep-EDF replay recordings; live Bluetooth/serial sessions with physical Muse, OpenBCI, or Crown headsets have not yet been bench-tested.
 
 ### Reproduce Audit Figures & Analytical Cascade
 ```bash
@@ -120,7 +121,7 @@ cascaded-tissue-filter-eeg-/
 │   └── tests/                         # Unit & integration tests (10/10 passing)
 ├── sprint_outputs/                    # Complete 6-run postmortem, CSVs, JSONs, plots
 ├── cascade_transition_analysis.py     # Analytical two-pole tissue-filter transition sweep
-├── analysis_lemon_full.py             # LEMON resting-state EEG validation pipeline
+├── analysis_lemon_full.py             # Legacy LEMON resting-state EEG validation pipeline (N=195, 383 recordings)
 └── run*_*.ipynb / run_sprint_colab.py # Reproducible experiment notebooks & Colab runner
 ```
 
@@ -136,7 +137,7 @@ If you use this software, dataset audit, or interactive workbench, please cite:
   author={Parwez, Syed Mohsin},
   year={2026},
   publisher={Zenodo},
-  doi={10.5281/zenodo.18646632},
+  doi={10.5281/zenodo.18646631},
   url={https://github.com/Moebe1/cascaded-tissue-filter-eeg-}
 }
 ```

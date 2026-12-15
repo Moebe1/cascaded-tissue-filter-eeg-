@@ -5,6 +5,7 @@
 A lightweight, `pip`-installable Python library and interactive browser workbench for **real-time, strictly causal EEG aperiodic slope ($\Delta\beta$) and sub-band gradient tracking**, compatible with any **BrainFlow** consumer headband (Muse 2 / Muse S, OpenBCI Cyton / Ganglion, Neurosity Crown).
 
 > **Try it now with zero installation:** [**https://moebe1.github.io/cascaded-tissue-filter-eeg-/**](https://moebe1.github.io/cascaded-tissue-filter-eeg-/)  
+> **Hardware validation status:** `BrainFlowSource` wraps BrainFlow's standard `BoardShim` API and has been validated on BrainFlow's `synthetic` board and real Sleep-EDF replay data (`972` epochs); live Bluetooth/serial sessions with physical Muse, OpenBCI, or Crown headsets have not yet been bench-tested.  
 > **Disclaimer:** Research and prototyping tool only — not a medical or clinical diagnostic device.
 
 ## Interactive Demo Capabilities

@@ -95,7 +95,7 @@ Four mutually consistent mechanisms explain why every external intervention unde
 - Lendner, J. D., Helfrich, R. F., Mander, B. A., Romundstad, L., Lin, J. J., Walker, M. P., Larsson, P. G., & Knight, R. T. (2020). An electrophysiological marker of arousal level in humans. *eLife*, 9, e55092.
 - McCormick, D. A., Connors, B. W., Lighthall, J. W., & Prince, D. A. (1985). Comparative electrophysiology of pyramidal and sparsely spiny stellate neurons of the neocortex. *Journal of Neurophysiology*, 54(4), 782–806.
 - Nunez, P. L., & Srinivasan, R. (2006). *Electric Fields of the Brain: The Neurophysics of EEG* (2nd ed.). Oxford University Press.
-- Parwez, S. M. (2026). *Cascaded Tissue Filter Model of the EEG Aperiodic Spectrum: Analytical Transition-Regime Code Archive*. Zenodo. https://doi.org/10.5281/zenodo.18646632
+- Parwez, S. M. (2026). *Cascaded Tissue Filter and EEG Aperiodic Spectrum: Empirical Audit and Real-Time Causal Monitor*. Zenodo. https://doi.org/10.5281/zenodo.18646631
 - Tangermann, M., Müller, K.-R., Aertsen, A., Birbaumer, N., Braun, C., Brunner, C., Leeb, R., Mehring, C., Miller, K. J., Müller-Putz, G. R., Nolte, G., Pfurtscheller, G., Preissl, H., Schalk, G., Schlögl, A., Vidaurre, C., Waldert, S., & Blankertz, B. (2012). Review of the BCI Competition IV. *Frontiers in Neuroscience*, 6, 55.
 - Wang, J., Zhao, S., Luo, Z., Zhou, Y., Jiang, H., Li, S., Li, T., & Pan, G. (2025). CBraMod: A Criss-Cross Brain Foundation Model for EEG Decoding. *International Conference on Learning Representations (ICLR 2025)*.
 
