@@ -864,13 +864,13 @@
     <section class="card">
       <div class="hero-top">
         <div>
-          <div class="eyebrow">Open-Source Neurophysics Workbench · Zero AI Black Boxes</div>
+          <div class="eyebrow">Open-Source EEG Signal Workbench · Transparent Causal DSP</div>
           <h1>Tracking Sleep Depth &amp; Alertness from the Brain’s Background Static</h1>
           <p class="hero-lead">
             As you drift from alert wakefulness into deep sleep, the brain’s broadband electrical background
             (<strong>1/f<sup>β</sup></strong>) tilts dramatically steeper. This live monitor measures that tilt relative to your
-            own waking baseline (<strong>Δβ</strong>) in <strong>&lt; 0.5 ms per window</strong>—using pure spectral physics,
-            zero neural-network training, and zero peeking into the future—tracking real 8-hour human sleep cycles at
+            own waking baseline (<strong>Δβ</strong>) in <strong>&lt; 0.5 ms per window</strong>—using peak-excluded spectral physics,
+            zero model pre-training, and zero peeking into the future—tracking this held-out 8.1-hour human night at
             <strong>Spearman ρ = +0.795</strong>.
           </p>
         </div>
@@ -892,8 +892,8 @@
             <p>Skull thickness, skin contact, and age shift every person’s resting slope. Subtracting your own online awake baseline (<strong>Δβ = β − β₀</strong>) self-calibrates out-of-the-box with zero prior training night.</p>
           </div>
           <div class="guide-card">
-            <div class="guide-kicker">3. Why Pure Physics Instead of Heavy ML</div>
-            <p>In our 105,132-epoch audit, bolting spectral adapters onto deep sleep CNNs failed—yet this transparent, <strong>&lt; 0.5 ms</strong> causal estimator tracks whole-night sleep depth and runs live on consumer headbands (Muse / OpenBCI).</p>
+            <div class="guide-kicker">3. Why Transparent DSP Alongside Deep Learning</div>
+            <p>In our 105,132-epoch audit, bolting external spectral adapters onto raw-waveform CNNs added no gain—yet this <strong>&lt; 0.5 ms</strong> causal estimator directly exposes the same broadband 1/f trajectory as an interpretable live biomarker.</p>
           </div>
         </div>
       </details>
@@ -1028,7 +1028,7 @@
           <span class="exp-desc">Inject a 35 µV alpha burst with peak exclusion OFF—then check the box below to see the fit line snap back onto true β.</span>
         </button>
         <button type="button" class="exp-card" data-exp="tissue-knee">
-          <span class="exp-title">3. See Membrane &amp; Skull Low-Pass Curvature</span>
+          <span class="exp-title">3. See Low-Pass Spectral Roll-Off (Knee)</span>
           <span class="exp-desc">Turn on a 14 Hz low-pass knee in the Physics Lab and watch the high-frequency slope bend steeper than the low-frequency slope.</span>
         </button>
         <button type="button" class="exp-card" data-exp="artifact-gate">

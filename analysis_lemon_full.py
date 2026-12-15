@@ -81,7 +81,7 @@ TARGET_SFREQ = 250.0   # Downsample if higher (speeds IRASA ~10x)
 
 
 # ═══════════════════════════════════════════════════════════════════════
-# CASCADE MODEL (from cascade_transition_analysis.py)
+# TWO-POLE LOW-PASS FILTER HELPER
 # ═══════════════════════════════════════════════════════════════════════
 
 def cascade_model_subband_betas(fc_mem, fc_skull, source_alpha=1.633):

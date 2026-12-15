@@ -1,6 +1,6 @@
 # Aperiodic Conditioning, Erasure & Tissue Equalization Sprint — Experimental Postmortem (Runs #1–#6)
 
-> **TL;DR:** Across `105,132` unique EEG epochs (`BNCI2014001` $N=9$ motor imagery + `Sleep-EDF Cassette` $N=78$ whole-night sleep, ages `25–101`), the **biophysical cascaded tissue-filter predictions held cleanly with `0` failed `specparam` fits (`0.00%`)**: motor imagery showed a positive sub-band gradient (`+2.273`, inside the paper's predicted `+1.91` to `+3.40` range), sleep staging showed a strong monotonic NREM depth correlation ($\rho_\beta = +0.7979$, $\rho_{\Delta\beta} = +0.7574$, $p = 0.00$), and static waking $\beta_{\text{wake}}$ flattened strongly with chronological age ($\rho = -0.4067$, $p = 2.20 \times 10^{-4}$). **Downstream EEG decoding, however, delivered an airtight negative verdict across all three intervention families (late-layer FiLM, subspace erasure, and zero-parameter frequency-domain inverse equalization):** static FiLM leaks subject identity on small-$N$ motor imagery (`-7.08%`, $p = 0.0047$), erasure is redundant after z-scoring + BatchNorm (`-1.06%`, $p = 0.0381$), pure causal spectral FiLM fails on $N=78$ sleep once stripped of the `night_progress` clock (`-0.0091`, $p = 0.2550$), and zero-parameter bounded inverse tissue equalization hurts zero-shot `Young → Elderly` transfer (`-0.0648` TestOnly / `-0.0494` TrainTest, `0/5` seeds, $p < 0.0001$). Crucially, stripping single-epoch 1/f slope at test time (`EpochWhiten_Ctrl`, evaluated test-only on the raw-trained `SleepCNN` weights) collapsed decoding to near-chance (`0.5794 → 0.2393`), showing that a standard raw-trained waveform CNN relies heavily on the broadband aperiodic spectrum at inference (though a network trained from scratch on whitened data could partially re-adapt to oscillatory peaks).
+> **TL;DR:** Across `105,132` unique EEG epochs (`BNCI2014001` $N=9$ motor imagery + `Sleep-EDF Cassette` $N=78$ whole-night sleep, ages `25–101`), `specparam` achieved `0` failed fits (`0.00%`): sleep depth steepened $\beta$ from Wake to Stage N3 in **`69/69` subjects** with N3 (`+1.405 ± 0.315`, $t(68)=37.03$, $p=8.4 \times 10^{-47}$; descriptive pooled NREM $\rho_\beta = +0.798$, $\rho_{\Delta\beta} = +0.757$), static waking $\hat{\beta}_{\text{wake}}$ flattened with chronological age ($\rho = -0.4067$, $p = 2.20 \times 10^{-4}$), and high-minus-low sub-band gradient varied sharply across cohorts and states (`Sleep-EDF` Wake `-1.322`, N1 `+0.368`, N2 `-0.113`, N3 `-0.933`, REM `+0.459`; `BNCI2014001` `+2.273`; prior `LEMON` IRASA `+4.82`), showing no single static tissue-filter band generalizes across montages. **On downstream decoding (`frozen CBraMod`, `EEGNet`, single-epoch `SleepCNN`), zero positive interventions survived 15-test Holm–Bonferroni correction:** static FiLM hurt small-$N$ motor imagery (`-7.08%`, nominal $p=0.0047$, $p_{\text{Holm}}=0.061$), erasure was null/n.s. after Holm (`-1.06%`, $p_{\text{Holm}}=0.381$), pure spectral FiLM failed to beat raw EEG on $N=78$ sleep once stripped of `night_progress` (`-0.0091`, $p_t=0.2550$, $p_{\text{Holm}}=1.000$), and zero-parameter bounded static equalization degraded zero-shot `Young → Elderly` transfer even after Holm correction (`TestOnly -0.0648`, $p_{\text{Holm}}=0.0005$; `TrainTest -0.0494`, $p_{\text{Holm}}=8.7 \times 10^{-7}$; `0/5` seeds across $N=36$ elderly subjects). Stripping single-epoch $1/f$ slope at test time (`EpochWhiten_Ctrl`, evaluated test-only on raw-trained `SleepCNN` weights, not retrained from scratch) dropped Macro-F1 from `0.5794 → 0.2393`.
 
 ---
 
@@ -17,17 +17,17 @@
 
 ---
 
-## 1. Biophysical Validations (What Held Up)
+## 1. Empirical Spectral Findings Across Cohorts
 
-While downstream FiLM conditioning did not improve cross-subject decoding on its own, **every biophysical prediction of the cascaded tissue-filter framework replicated cleanly** across external open datasets with zero failed spectral parameterizations:
+While external spectral interventions did not improve cross-subject decoding on the tested CNN/FM backbones, single-epoch `specparam` fits achieved zero failures across `105,132` epochs and revealed both consistent sleep/aging trajectories and strong cohort-level heterogeneity in sub-band curvature:
 
-1. **Motor Imagery (`BNCI2014001`, $N=9$, `5,184` trials):**
+1. **Motor Imagery (`BNCI2014001`, $N=9$, `5,184` trials, 22 ch):**
    - Failed `specparam` fits (`1.5–45 Hz`): **`0 / 5,184` (`0.00%`)**
    - Median $R^2 = \mathbf{0.9733}$ | Median broadband exponent $\beta = \mathbf{1.4666}$
-   - Median cascade sub-band gradient ($\beta_{\text{high}, 20–45\,\text{Hz}} - \beta_{\text{low}, 1.5–8\,\text{Hz}}$) = **`+2.2725`**, falling directly inside the analytical model's literature-constrained prediction range (`+1.91` to `+3.40`, [cascade_transition_analysis.py](../cascade_transition_analysis.py)).
-2. **Full Sleep-EDF Cassette Cohort (`N=78` nights, `99,948` 30s epochs):**
+   - Median high-minus-low sub-band gradient ($\beta_{20–45\,\text{Hz}} - \beta_{1.5–8\,\text{Hz}}$) = **`+2.2725`** (contrasting sharply with `Sleep-EDF` Wake `-1.322` and prior resting `LEMON` IRASA `+4.82 ± 0.76`, showing montage/EMG/state dependence rather than a universal fixed band).
+2. **Full Sleep-EDF Cassette Cohort (`N=78` nights, `99,948` 30s epochs, 2 bipolar ch):**
    - Failed `specparam` fits (`1.5–45 Hz`): **`0 / 99,948` (`0.00%`)** | Median $R^2 = \mathbf{0.9698}$
-   - **NREM Depth (`W → N1 → N2 → N3`) Spearman correlation:** **$\rho_\beta = +0.7979$** ($p = 0.00$) and causal wake-anchored **$\rho_{\Delta\beta} = +0.7574$** ($p = 0.00$), directly matching the expected arousal-dependent broadband steepening trajectory (`W → N3` steepening, partial flattening in `REM`).
+   - **Subject-level within-night `N3 − W` steepening:** positive in **`69/69` subjects** who reached N3 (`+1.405 ± 0.315`, $t(68)=37.03$, $p=8.4 \times 10^{-47}$, Wilcoxon $p=5.2 \times 10^{-13}$); descriptive pooled epoch-level NREM rank correlations **$\rho_\beta = +0.7979$** and causal wake-anchored **$\rho_{\Delta\beta} = +0.7574$** (pooled across temporally autocorrelated epochs; no i.i.d. epoch $p$-value claimed).
 
 | AASM Stage | Epochs ($N=78$) | $\beta$ (Mean $\pm$ SD) | Causal $\Delta\beta$ vs Wake | Sub-band Gradient | Median $R^2$ |
 | :--- | :---: | :---: | :---: | :---: | :---: |
@@ -157,7 +157,7 @@ While downstream FiLM conditioning did not improve cross-subject decoding on its
 ## 3. Scientific & Engineering Lessons Learned
 
 ### Scientific
-1. **Biophysical validity $\neq$ downstream FiLM utility:** The cascaded tissue-filter model accurately describes broadband spectral geometry ($\beta$, sub-band gradient `+2.273`, and sleep-depth steepening $\rho = +0.798$) across `105,132` epochs, **but** knowing an empirical spectral parameter exists does not automatically make external FiLM injection superior to an end-to-end convolutional encoder that already sees the same `0.5–45 Hz` spectrum.
+1. **Biophysical validity $\neq$ downstream FiLM utility:** Broadband $\beta$ and causal $\Delta\beta$ reliably track within-night sleep depth (`69/69` subjects) and lifespan flattening ($\rho = -0.407$), **but** knowing an empirical spectral parameter exists does not automatically make external FiLM injection superior to an end-to-end convolutional encoder that already sees the same `0.5–45 Hz` waveform.
 2. **Beware the small-$N$ subject-identity trap & temporal confounds:** Static biophysical features on `N=9` LOSO (`p=0.0047` harm) and an unablated `night_progress` clock (`RelFull` vs `PureSpec`, `p=0.0061`) both showed how easily auxiliary conditioning can look artificially good or hurt badly unless strictly ablated against raw, permuted, and clock-only controls at large $N$.
 3. **Standard normalization already provides partial aperiodic invariance:** On `BNCI2014001`, per-trial z-scoring + BatchNorm rendered `EEGNet` embeddings unable to predict held-out subject $\beta$ (`Ridge R² = -9.90`), explaining why adversarial/orthogonal erasure added nothing.
 
