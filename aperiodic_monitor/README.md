@@ -1,7 +1,10 @@
 # `aperiodic-monitor`
 
+[![Live Interactive Demo](https://img.shields.io/badge/Live_Demo-Try_in_Browser-10b981?style=flat)](https://moebe1.github.io/cascaded-tissue-filter-eeg-/)
+
 A lightweight, `pip`-installable Python library and interactive browser workbench for **real-time, strictly causal EEG aperiodic slope ($\Delta\beta$) and sub-band gradient tracking**, compatible with any **BrainFlow** consumer headband (Muse 2 / Muse S, OpenBCI Cyton / Ganglion, Neurosity Crown).
 
+> **Try it now with zero installation:** [**https://moebe1.github.io/cascaded-tissue-filter-eeg-/**](https://moebe1.github.io/cascaded-tissue-filter-eeg-/)  
 > **Disclaimer:** Research and prototyping tool only — not a medical or clinical diagnostic device.
 
 ## Interactive Demo Capabilities

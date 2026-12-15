@@ -1,6 +1,7 @@
 # Cascaded Tissue Filter Model of the EEG Aperiodic Spectrum
 
 [![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.18646632.svg)](https://doi.org/10.5281/zenodo.18646632)
+[![Live Interactive Demo](https://img.shields.io/badge/Live_Demo-Aperiodic_Monitor-10b981?style=flat)](https://moebe1.github.io/cascaded-tissue-filter-eeg-/)
 
 **Microtubule Sub-Harmonics as Broadband Neural Source: A Cascaded Tissue Filter Model of the EEG Aperiodic Spectrum with Literature-Constrained Biophysical Parameters**
 
@@ -121,7 +122,7 @@ We ran a 6-run experimental audit (`BNCI2014001` motor imagery $N=9$ and `Sleep-
 ### Deliverables
 - **Publication-ready audit note & 300-DPI figures:** [`paper_audit/MANUSCRIPT_NOTE.md`](paper_audit/MANUSCRIPT_NOTE.md) (reproducible via [`paper_audit/generate_audit_figures.py`](paper_audit/generate_audit_figures.py))
 - **Real-time causal BrainFlow monitor package (`pip` installable):** [`aperiodic_monitor/README.md`](aperiodic_monitor/README.md) (`< 0.5 ms/window` peak-excluded $\beta$, causal $\Delta\beta$, and sub-band gradient streaming + interactive HTML workbench)
-- **Zero-install browser demo (GitHub Pages ready):** [`docs/index.html`](docs/index.html) (open locally or publish via GitHub Pages `/docs` for real 972-epoch Sleep-EDF replay, live neurophysics sliders, and client-side CSV EEG analysis)
+- **Live zero-install browser demo (GitHub Pages):** [**Launch Interactive Workbench**](https://moebe1.github.io/cascaded-tissue-filter-eeg-/) (source: [`docs/index.html`](docs/index.html) — real 972-epoch Sleep-EDF replay, live neurophysics sliders, and client-side CSV EEG analysis with zero installation)
 - **Full 6-run experimental postmortem & raw CSV/JSON artifacts:** [`sprint_outputs/README.md`](sprint_outputs/README.md)
 
 ## Citation
