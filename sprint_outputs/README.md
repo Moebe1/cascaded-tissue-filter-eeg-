@@ -12,7 +12,7 @@
 | **#2** | `cc791798` | `BNCI2014001` ($N=9$, 5,184 trials) | `EEGNet` + `CBraMod` FT (S01) | FiLM on high-baseline MI models (`>55%`) | `EEGNet_FiLM 0.4990` vs `Base 0.5698` (**`0/9` wins**, `-7.08%`, $p=0.0047$) | **Falsified** (subject-identity trap) |
 | **#3** | `ee6ed735` | `BNCI2014001` ($N=9$, 5,184 trials) | `EEGNet` | Biophysical GRL & orthogonal subspace erasure | `BioGRL 0.5634` ($p=0.6504$); `ApErase 0.5520` vs `Probe 0.5626` ($p=0.0381$); held-out $\beta$ $R^2 = -9.90$ | **Falsified** (z-score+BN already invariant) |
 | **#4** | `08244e9f` | `Sleep-EDF Age` ($N=30$, 32,781 epochs) | `SleepCNN` + Frozen `CBraMod` | Causal wake-anchored $\Delta\beta$ FiLM on consciousness states | `SleepCNN_FiLM_Rel 0.6827` vs `Base 0.6606` (`+0.0221`, `20/30`, $p=0.0136$); vs `Permuted 0.6520` ($p=0.0018$) | **Promising, but confounded** (`Rel` included `night_progress`) |
-| **#5** | `d8820cb5` | `Sleep-EDF Cassette` ($N=78$, 99,948 epochs) | `SleepCNN` (AMP, 5-fold GroupKFold) | Clock ablation isolating pure $\Delta\beta/\Delta\text{offset}/\Delta\text{grad}$ (`PureSpec`) from `night_progress` | `PureSpec 0.6232` vs `Base 0.6323` (`-0.0091`, `30/78`, $p=0.2550$, W $p=0.0380$); `RelFull 0.6425` vs `PureSpec` (`+0.0193`, $p=0.0061$) | **Clock confound isolated; standalone `PureSpec` falsified** |
+| **#5** | `d8820cb5` | `Sleep-EDF Cassette` ($N=78$, 99,948 epochs) | `SleepCNN` (AMP, 5-fold GroupKFold) | Clock ablation isolating pure $\Delta\beta/\Delta\text{offset}/\Delta\text{grad}$ (`PureSpec`) from `night_progress` | `PureSpec 0.6232` vs `Base 0.6323` (`-0.0091`, `30/78`, $p=0.2550$, W $p=0.0378$); `RelFull 0.6425` vs `PureSpec` (`+0.0193`, $p=0.0061$) | **Run #4 lift did not replicate at $N=78$; standalone `PureSpec` null** |
 | **#6** | `52eabb61` | `Sleep-EDF` Young `<65` ($n=42$) → Elderly `≥65` ($n=36$) | `SleepCNN` (5 seeds, **0 extra params**) | Zero-param bounded subject-static inverse equalization $H_{\text{eq}}(f)$ (`±8 dB`) under real age shift | `Eq_TestOnly 0.5147` (`-0.0648`, `0/5` seeds, $p<0.0001$) & `Eq_TrainTest 0.5300` (`-0.0494`, `0/5` seeds, $p<0.0001$) vs `Raw 0.5794`; `EpochWhiten 0.2393` | **Falsified (`Raw` wins `5/5` seeds); `EpochWhiten` proves CNN already uses `1/f` slope** |
 
 ---
@@ -48,8 +48,8 @@ While external spectral interventions did not improve cross-subject decoding on 
 - **Results (Balanced Accuracy, chance = `0.2500`):**
   - `A_Baseline`: **`0.2855 ± 0.0278`**
   - `B_Whiten` (envelope whitening before `CBraMod`): **`0.2776 ± 0.0200`** ($\Delta = -0.0079$, `t = -1.000`, `p = 0.3465`, Wilcoxon `p = 0.3828`) — cosine similarity between raw & whitened embeddings was `0.9525`.
-  - `C_FiLM_Dyn`: **`0.2756 ± 0.0208`** ($\Delta = -0.0099$ vs `Base`, `2/9` wins, `t = -2.131`, `p = 0.0657`, Wilcoxon `p = 0.0820`)
-  - `C_FiLM_Full`: **`0.2888 ± 0.0255`** ($\Delta = +0.0033$ vs `Base`, `7/9` wins, `t = +0.723`, `p = 0.4900`, Wilcoxon `p = 0.3438`; vs `D_FiLM_Permuted`: `+0.0178`, `8/9` wins, `p = 0.0200`, `p_Holm = 0.340`)
+  - `C_FiLM_Dyn`: **`0.2756 ± 0.0208`** ($\Delta = -0.0099$ vs `Base`, `2/9` wins, `t = -2.131`, `p = 0.0657`, exact Wilcoxon `p = 0.0977`)
+  - `C_FiLM_Full`: **`0.2888 ± 0.0255`** ($\Delta = +0.0033$ vs `Base`, `7/9` wins, `t = +0.723`, `p = 0.4900`, exact Wilcoxon `p = 0.3594`; vs `D_FiLM_Permuted`: `+0.0178`, `8/9` wins, `p = 0.0200`, `p_Holm = 0.340`)
   - `D_FiLM_Permuted` (null): **`0.2710 ± 0.0206`**
 - **Conclusion:** Frozen `CBraMod` hits a `~28.6%` near-chance ceiling on zero-shot cross-subject `BNCI2014001`, giving FiLM almost no task-relevant variance to modulate. Artifacts: [loso_ablation_results_46d0d6a6.csv](loso_ablation_results_46d0d6a6.csv), [physical_drift_sweep_46d0d6a6_s009.csv](physical_drift_sweep_46d0d6a6_s009.csv), [sprint_state.json](sprint_state.json).
 
@@ -75,7 +75,7 @@ While external spectral interventions did not improve cross-subject decoding on 
   - `EEGNet_BioGRL`: **`0.5634 ± 0.0982`** ($\Delta = -0.0049$ vs `Base`, `2/9` wins, $t = -0.471, p = 0.6504$, Wilcoxon $p = 0.5469$)
   - `EEGNet_Base_Probe` (Ridge linear probe on Base embeddings): **`0.5626 ± 0.0800`**
   - `EEGNet_SubjID_Erasure`: **`0.5528 ± 0.0779`** ($\Delta = -0.0098$ vs `Probe`, `4/9` wins, $t = -1.343, p = 0.2161$)
-  - `EEGNet_AperiodicErasure`: **`0.5520 ± 0.0773`** ($\Delta = -0.0106$ vs `Probe`, `1/9` wins, $t = -2.481, p = 0.0381$, Wilcoxon $p = 0.0352$)
+  - `EEGNet_AperiodicErasure`: **`0.5520 ± 0.0773`** ($\Delta = -0.0106$ vs `Probe`, `1/9` wins, $t = -2.481, p = 0.0381$, exact Wilcoxon $p = 0.0391$)
 - **Diagnostic Check:** Linear Ridge $R^2$ predicting held-out $\beta$ from `EEGNet_Base` embeddings averaged **`-9.8971`** (`8/9` subjects negative; `BioGRL = -9.8663`, `ApErase = -8.5439`). Per-trial z-scoring + BatchNorm inside `EEGNet` already stripped linear static $\beta$, so forcing erasure slightly clipped task-useful features. Artifacts: [run3_erasure_results_ee6ed735.csv](run3_erasure_results_ee6ed735.csv), [sprint_state_run3_ee6ed735.json](sprint_state_run3_ee6ed735.json).
 
 ![Run 3 Summary](run3_erasure_summary_ee6ed735.png)
@@ -116,12 +116,12 @@ While external spectral interventions did not improve cross-subject decoding on 
 
 | Comparison | Mean $\Delta$F1 | Wins | Paired $t$ | $p$ ($t$-test) | $p$ (Wilcoxon) |
 | :--- | :---: | :---: | :---: | :---: | :---: |
-| `PureSpec` vs `Base` | `-0.0091` | `30/78` | `-1.147` | `0.2550` | `0.0380` |
-| `PureSpec` vs `Permuted` | `-0.0080` | `26/78` | `-0.802` | `0.4247` | `0.0489` |
+| `PureSpec` vs `Base` | `-0.0091` | `30/78` | `-1.147` | `0.2550` | `0.0378` |
+| `PureSpec` vs `Permuted` | `-0.0080` | `26/78` | `-0.802` | `0.4247` | `0.0488` |
 | `PureSpec` vs `ClockOnly` | `-0.0130` | `28/78` | `-1.603` | `0.1131` | `0.0160` |
-| `RelFull` vs `Base` | `+0.0102` | `47/78` | `+1.694` | `0.0944` | `0.0672` |
-| **`RelFull` vs `PureSpec`** | **`+0.0193`** | **`53/78`** | **`+2.817`** | **`0.0061`** | **`0.0014`** |
-| `ClockOnly` vs `Base` | `+0.0039` | `44/78` | `+0.691` | `0.4918` | `0.3686` |
+| `RelFull` vs `Base` | `+0.0102` | `47/78` | `+1.694` | `0.0944` | `0.0674` |
+| **`RelFull` vs `PureSpec`** | **`+0.0193`** | **`53/78`** | **`+2.817`** | **`0.0061`** | **`0.0012`** |
+| `ClockOnly` vs `Base` | `+0.0039` | `44/78` | `+0.691` | `0.4918` | `0.3720` |
 
 - **Held-out Fold 0 Demo Subject (`Subject 25`, `972` epochs, all 5 stages):** `Base F1 = 0.3379` $\rightarrow$ `PureSpec F1 = 0.6196` (`Base BalAcc = 0.4016` $\rightarrow$ `0.6155`), showing strong isolated rescue cases alongside lower cross-subject variance (`SD 0.0985` vs `0.1162`) — **yet across all `78` subjects, `PureSpec` underperforms `Base` on average** (`-0.0091`, winning only `30/78` subjects; Fold 1 `+0.050` and Fold 2 `+0.009` inverted to `-0.054`, `-0.022`, `-0.030` on Folds 3–5).
 - **Interpretation:** Run #4's nominal `+2.21%` lift (`N=30`) **did not replicate at full-cohort scale (`N=78`)**: neither `PureSpec` (`-0.0091, p=0.2550`), nor `ClockOnly` (`+0.0039, p=0.4918`), nor `RelFull` (`+0.0102, p=0.0944`) beat `Base` significantly, and `RelFull` vs. `Permuted` dropped to `+0.0114` (`p=0.0930`). Furthermore, `night_progress` (`0 → 1`) was normalized over recordings trimmed to $\pm 30\text{ min}$ around the first and last non-Wake sleep-stage labels—so arms containing `night_progress` implicitly leak label-defined sleep-window boundaries and are not label-free at test time. Two practical factors explain why `PureSpec` failed to improve over `Base`:

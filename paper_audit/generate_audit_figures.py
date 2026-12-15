@@ -42,7 +42,7 @@ def paired_summary(x: np.ndarray, y: np.ndarray) -> dict:
     if np.allclose(diff, 0.0):
         p_w = 1.0
     else:
-        _, p_w = wilcoxon(x, y, zero_method="wilcox")
+        _, p_w = wilcoxon(x, y, zero_method="wilcox", method="exact")
     return {
         "n": int(n),
         "mean_x": float(np.mean(x)),
@@ -123,7 +123,7 @@ def main():
     rho_age, p_age = spearmanr(df6_bio["Age"], df6_bio["Beta_Wake_Raw"], nan_policy="omit")
     n3_w_subj = df6_bio["WithinNight_N3_minus_W_Raw"].dropna().values
     t_n3w, pt_n3w = ttest_1samp(n3_w_subj, 0.0)
-    _, pw_n3w = wilcoxon(n3_w_subj)
+    _, pw_n3w = wilcoxon(n3_w_subj, method="approx")
 
     mi_grad = float(s1_state["stages"]["stage2_biophysical"]["metrics"]["median_subband_grad"])
     mi_beta = float(s1_state["stages"]["stage2_biophysical"]["metrics"]["median_beta"])

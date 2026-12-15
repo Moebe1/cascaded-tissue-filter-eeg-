@@ -4,7 +4,7 @@
 
 # --- Core figure generation & statistical verification (paper_audit/) ---
 numpy>=1.24
-scipy>=1.10
+scipy==1.15.2  # Pinned for deterministic exact Wilcoxon tie/zero-diff reproduction of audit_stats_verified.json
 pandas>=2.0
 matplotlib>=3.7
 
